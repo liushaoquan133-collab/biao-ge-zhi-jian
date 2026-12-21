@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>表格质检</title>
+<style>
+:root{
+  --bg:#f2f5f8; --panel:#ffffff; --panel2:#eef2f6; --ink:#16212e; --ink2:#54636f; --ink3:#8a97a3;
+  --line:#dce3ea; --line2:#c7d1dc; --blue:#1d4ed8; --blue-ink:#1a41b4; --blue-soft:#e8eefe;
+  --red:#c62f22; --red-soft:#fdecea; --amber:#a8620a; --amber-soft:#fdf3e0;
+  --green:#12734a; --green-soft:#e4f4ec; --stamp:#c62f22;
+  --shadow:0 1px 2px rgba(22,33,46,.05),0 8px 24px -12px rgba(22,33,46,.14);
+  --radius:14px;
+  --serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --bg:#0e141b; --panel:#161e28; --panel2:#1c2633; --ink:#e8edf3; --ink2:#a3b0bd; --ink3:#728191;
+  --line:#283543; --line2:#37485a; --blue:#5b83f2; --blue-ink:#8fabf7; --blue-soft:#1b2742;
+  --red:#f08a7d; --red-soft:#35201d; --amber:#e5b26a; --amber-soft:#332917;
+  --green:#5cc79a; --green-soft:#163026; --stamp:#f08a7d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:36px;cursor:pointer}
+h1,h2,h3{margin:0;line-height:1.3}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 64px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tabs{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.tabs button{border:0;background:transparent;padding:6px 18px;border-radius:8px;font-size:14.5px;font-weight:600;color:var(--ink2);min-height:36px;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(22,33,46,.13)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.local-badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--green);
+  background:var(--green-soft);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);padding:5px 12px;border-radius:99px}
+.local-badge svg{flex:none}
+.icon-btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;width:38px;height:38px;display:grid;place-items:center;color:var(--ink2);flex:none}
+
+.rule-banner{display:none;margin-top:16px;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent);
+  border-radius:var(--radius);padding:13px 18px;align-items:center;gap:12px;flex-wrap:wrap}
+.rule-banner.on{display:flex}
+.rule-banner b{color:var(--blue-ink)}
+.rule-banner .grow{flex:1;min-width:220px}
+.rule-banner small{display:block;color:var(--ink2);font-size:13px}
+
+/* ---------- headings ---------- */
+.hero{padding:38px 0 8px}
+.hero h1{font-family:var(--serif);font-size:clamp(28px,4.4vw,40px);font-weight:700;letter-spacing:.01em}
+.hero h1 .hl{color:var(--blue-ink)}
+.hero .sub{margin-top:10px;color:var(--ink2);max-width:760px;font-size:15.5px}
+.hero .sub b{color:var(--ink)}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{font-size:12.5px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);padding:4px 11px;border-radius:99px}
+.chip b{color:var(--ink);font-weight:600}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-h{padding:16px 20px 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.panel-h h2{font-size:16.5px;font-weight:700}
+.panel-h .hint{font-size:13px;color:var(--ink3)}
+.panel-b{padding:16px 20px 20px}
+
+.btn{border:1px solid var(--line2);background:var(--panel);border-radius:10px;padding:8px 16px;font-weight:600;font-size:14px;
+  display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink3)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+[data-theme="dark"] .btn.primary{color:#0b1220}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.stamp{background:var(--stamp);border-color:var(--stamp);color:#fff}
+[data-theme="dark"] .btn.stamp{color:#20100d}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 12px;font-size:13px;min-height:36px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ---------- dropzone ---------- */
+.drop{border:2px dashed var(--line2);border-radius:var(--radius);background:var(--panel);
+  padding:44px 24px;text-align:center;transition:border-color .15s,background .15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.drop .doc-ico{width:58px;height:70px;margin:0 auto 16px;background:var(--panel);border:1.5px solid var(--line2);border-radius:6px;
+  position:relative;box-shadow:var(--shadow)}
+.drop .doc-ico::before{content:"";position:absolute;inset:12px 10px auto;height:38px;
+  background:repeating-linear-gradient(var(--line2) 0 2px,transparent 2px 9px)}
+.drop .doc-ico::after{content:"✓";position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;border-radius:50%;
+  background:var(--green);color:#fff;font-size:15px;display:grid;place-items:center;font-weight:700}
+.drop h2{font-size:18px}
+.drop p{color:var(--ink2);font-size:13.5px;margin-top:6px}
+.drop .or{margin:16px 0 0}
+
+.grid-student{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;margin-top:22px;align-items:start}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.stack{display:grid;gap:18px}
+section.view{display:none}
+section.view.on{display:block}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line2);border-radius:9px;background:var(--panel);
+  padding:8px 11px;font-size:14px;min-height:38px}
+.field textarea{resize:vertical;line-height:1.6}
+.field .note{font-size:12px;color:var(--ink3);margin-top:4px}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.checkline{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--ink2);cursor:pointer;padding:6px 0}
+.checkline input{width:17px;height:17px;margin-top:3px;accent-color:var(--blue);flex:none}
+
+.rule-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rule-list li{display:flex;gap:9px;font-size:13.5px;color:var(--ink2);padding:5px 0;border-bottom:1px dashed var(--line)}
+.rule-list li:last-child{border-bottom:0}
+.rule-list li b{color:var(--ink);font-weight:600;white-space:nowrap}
+.rule-list .n{font-family:var(--mono);font-size:11px;color:var(--blue-ink);background:var(--blue-soft);border-radius:5px;
+  padding:1px 6px;height:fit-content;margin-top:3px;flex:none}
+
+/* ---------- result ---------- */
+.scorebar{display:flex;gap:22px;align-items:center;padding:20px 22px;flex-wrap:wrap}
+.score-ring{position:relative;width:118px;height:118px;flex:none}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.score-ring .num b{font-family:var(--serif);font-size:38px;line-height:1}
+.score-ring .num span{font-size:11.5px;color:var(--ink3);letter-spacing:.14em}
+.score-meta{flex:1;min-width:240px}
+.score-meta .fname{font-weight:700;font-size:16.5px;word-break:break-all}
+.score-meta .verdict{margin-top:3px;color:var(--ink2);font-size:14px}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.count{font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px}
+.count.red{background:var(--red-soft);color:var(--red)}
+.count.amber{background:var(--amber-soft);color:var(--amber)}
+.count.green{background:var(--green-soft);color:var(--green)}
+.count.grey{background:var(--panel2);color:var(--ink2)}
+.score-actions{display:grid;gap:9px;min-width:190px}
+.score-actions .btn{width:100%}
+.toggle-line{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;justify-content:center;min-height:36px}
+.toggle-line input{width:16px;height:16px;accent-color:var(--blue)}
+
+.result-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:18px;margin-top:18px;align-items:start}
+.issues{display:grid;gap:10px}
+.issue{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;box-shadow:var(--shadow)}
+.issue:hover{border-color:var(--line2)}
+.issue-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:6px;letter-spacing:.04em}
+.tag.must{background:var(--red-soft);color:var(--red)}
+.tag.suggest{background:var(--amber-soft);color:var(--amber)}
+.tag.done{background:var(--green-soft);color:var(--green)}
+.issue-top b{font-size:14.5px}
+.issue-top .ref{font-size:12px;color:var(--ink3);font-family:var(--mono)}
+.issue-top .minus{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--red);font-weight:700}
+.issue p{font-size:13.5px;color:var(--ink2);margin-top:6px}
+.diff{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13.5px}
+.diff .old{background:var(--red-soft);color:var(--red);padding:2px 9px;border-radius:6px;text-decoration:line-through;text-decoration-thickness:1px;word-break:break-all}
+.diff .new{background:var(--green-soft);color:var(--green);padding:2px 9px;border-radius:6px;font-weight:600;word-break:break-all}
+.diff .arrow{color:var(--ink3)}
+.issue .manual{margin-top:10px}
+.issue .manual label{font-size:12.5px;font-weight:600;color:var(--ink2);display:block;margin-bottom:4px}
+.issue .manual input,.issue .manual textarea{width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:14px;background:var(--panel)}
+.passed-box{text-align:center;padding:36px 22px}
+.passed-box .big-check{width:62px;height:62px;border-radius:50%;background:var(--green-soft);color:var(--green);
+  display:grid;place-items:center;margin:0 auto 14px;font-size:30px;font-weight:700}
+.fix-log{margin-top:14px;text-align:left;font-size:13.5px;color:var(--ink2)}
+.fix-log li{margin:3px 0}
+.fix-log ul{margin:6px 0 0;padding-left:18px}
+
+.paper{background:#fff;color:#1c2733;border:1px solid var(--line2);border-radius:6px;box-shadow:0 2px 4px rgba(22,33,46,.07),0 18px 40px -18px rgba(22,33,46,.3);
+  padding:34px 30px 40px;position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto}
+.paper .p-title{font-family:var(--serif);text-align:center;font-size:20px;font-weight:700;letter-spacing:.06em;margin-bottom:6px}
+.paper .p-para{font-family:var(--serif);font-size:13.5px;text-align:center;color:#44525f;margin-bottom:14px}
+.paper table{width:100%;border-collapse:collapse;font-family:var(--serif);font-size:14px}
+.paper td{border:1px solid #5b6a77;padding:7px 10px;vertical-align:middle;word-break:break-word;min-height:34px}
+.paper td.lbl{background:#f1f4f7;font-weight:700;text-align:center;white-space:nowrap;width:17%}
+.paper td.err-must{background:#fdecea;box-shadow:inset 0 0 0 1.5px #c62f22}
+.paper td.err-suggest{background:#fdf3e0;box-shadow:inset 0 0 0 1.5px #d99a2b}
+.paper td.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,100%{box-shadow:inset 0 0 0 1.5px #c62f22}40%{box-shadow:inset 0 0 0 3px #1d4ed8}}
+.paper .empty-cell{color:#c62f22;font-size:12.5px;font-family:var(--sans)}
+.preview-cap{font-size:12.5px;color:var(--ink3);margin-top:10px;text-align:center}
+
+/* ---------- batch ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat b{font-family:var(--serif);font-size:30px;line-height:1.1;display:block}
+.stat span{font-size:13px;color:var(--ink2)}
+.stat.red b{color:var(--red)} .stat.green b{color:var(--green)} .stat.blue b{color:var(--blue-ink)}
+table.sum{width:100%;border-collapse:collapse;font-size:13.5px}
+table.sum th{text-align:left;font-size:12px;color:var(--ink3);font-weight:600;padding:8px 10px;border-bottom:1.5px solid var(--line2);white-space:nowrap}
+table.sum td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.sum tr.rowbtn{cursor:pointer}
+table.sum tr.rowbtn:hover td{background:var(--panel2)}
+.score-pill{font-family:var(--mono);font-weight:700;padding:2px 10px;border-radius:99px;font-size:13px}
+.score-pill.good{background:var(--green-soft);color:var(--green)}
+.score-pill.mid{background:var(--amber-soft);color:var(--amber)}
+.score-pill.bad{background:var(--red-soft);color:var(--red)}
+.mono{font-family:var(--mono);font-size:12.5px}
+.muted{color:var(--ink2)} .small{font-size:13px}
+.detail-row td{background:var(--panel2);font-size:13px;color:var(--ink2)}
+.detail-row ul{margin:4px 0;padding-left:18px}
+.insight{display:flex;gap:12px;padding:13px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.insight:last-child{border-bottom:0}
+.insight .dot{width:9px;height:9px;border-radius:50%;margin-top:8px;flex:none}
+.insight .dot.red{background:var(--red)} .insight .dot.amber{background:#d99a2b} .insight .dot.green{background:var(--green)} .insight .dot.blue{background:var(--blue)}
+.insight b{display:block;font-size:14px}
+.insight p{color:var(--ink2);font-size:13.5px}
+.name-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.name-tags span{background:var(--panel2);border:1px solid var(--line);font-size:12.5px;padding:2px 10px;border-radius:99px}
+.name-tags span.red{background:var(--red-soft);color:var(--red);border-color:transparent;font-weight:600}
+
+/* ---------- admin ---------- */
+.link-out{display:flex;gap:9px}
+.link-out input{flex:1;border:1px solid var(--line2);border-radius:9px;padding:8px 11px;font-family:var(--mono);font-size:12px;background:var(--panel2);min-width:0}
+.qr-box{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.qr-box canvas{border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px;width:176px;height:176px}
+.ocr-img{max-width:100%;max-height:240px;border-radius:10px;border:1px solid var(--line);display:none;margin-top:12px}
+.progress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;display:none;margin-top:12px}
+.progress i{display:block;height:100%;background:var(--blue);width:0;transition:width .2s}
+.detected{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:13.5px}
+.detected li{display:flex;gap:8px;color:var(--ink2)}
+.detected li::before{content:"✓";color:var(--green);font-weight:700}
+.detected b{color:var(--ink)}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);
+  background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:11px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+  transition:.22s;z-index:80;box-shadow:0 12px 32px rgba(0,0,0,.28);max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+#studentResult,#batchResult,#linkBox{scroll-margin-top:76px}
+footer{margin-top:52px;border-top:1px solid var(--line);padding-top:18px;color:var(--ink3);font-size:12.5px;display:grid;gap:4px}
+.err-msg{display:none;background:var(--red-soft);color:var(--red);border-radius:10px;padding:12px 16px;font-size:14px;margin-top:14px}
+.err-msg.on{display:block}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled{opacity:.62}
+
+@media (max-width:920px){
+  .grid-student,.grid-2,.result-grid{grid-template-columns:1fr}
+  .paper{position:static;max-height:none}
+  .stats{grid-template-columns:1fr 1fr}
+  .hero{padding-top:26px}
+}
+@media (max-width:620px){
+  .wrap{padding:0 14px 48px}
+  .topbar-in{padding:9px 14px;gap:9px}
+  .tabs{width:100%;order:2}
+  .tabs button{flex:1;padding:6px 4px;font-size:14px}
+  .local-badge{margin-left:0}
+  .form-2{grid-template-columns:1fr}
+  .paper{padding:22px 14px 28px}
+  .paper td{padding:6px 7px;font-size:13px}
+  .paper td.lbl{white-space:normal}
+  .scorebar{gap:16px;padding:18px}
+  .score-actions{width:100%}
+  table.sum th:nth-child(3),table.sum td:nth-child(3){display:none}
+  .drop{padding:34px 16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="tabs" role="tablist" aria-label="三端切换">
+      <button role="tab" data-view="student" aria-selected="true">学生自查</button>
+      <button role="tab" data-view="batch" aria-selected="false">班委批审</button>
+      <button role="tab" data-view="admin" aria-selected="false">学工部工作台</button>
+    </nav>
+    <span class="local-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg>
+      文件零上传 · 纯本地运行
+    </span>
+    <button class="icon-btn" id="themeBtn" aria-label="切换深色模式" title="切换深色模式">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="rule-banner" id="ruleBanner">
+    <div class="grow">
+      <b id="ruleBannerTitle">已应用专属标准</b>
+      <small id="ruleBannerDesc"></small>
+    </div>
+    <span class="tag done">规则已锁定</span>
+    <button class="btn sm" id="clearRuleBtn">退出专属标准</button>
+  </div>
+
+  <!-- ============ 学生自查 ============ -->
+  <section class="view on" id="view-student">
+    <div class="hero">
+      <h1>交表之前，<span class="hl">先过一遍。</span></h1>
+      <p class="sub">民族少个「族」、日期写成斜杠、政治面貌没写全称、文件名没学号——这些返工重交的小错，拖进来<b>在你自己的浏览器里</b>查完、改好、写回原文件。文件一个字节都不出这台设备。</p>
+      <div class="chip-row" id="ruleChips"></div>
+    </div>
+
+    <div id="studentEmpty" class="grid-student">
+      <div class="stack">
+        <div class="drop" id="studentDrop" tabindex="0" role="button" aria-label="选择或拖入 docx 表格">
+          <div class="doc-ico"></div>
+          <h2>把 .docx 表格拖到这里</h2>
+          <p>奖助学金表、入党申请表、评奖评优表……带表格的 Word 文档都行<br>点这里也能选文件 · 解析和修复全部在本机完成</p>
+          <div class="or btn-row" style="justify-content:center">
+            <button class="btn primary" id="pickDocxBtn" type="button">选择 .docx 文件</button>
+            <button class="btn" id="demoBtn" type="button">没表在手？跑一份示例表</button>
+          </div>
+        </div>
+        <input type="file" id="docxInput" accept=".docx" hidden>
+        <div class="err-msg" id="studentErr"></div>
+        <div class="panel">
+          <div class="panel-h"><h2>它会查什么</h2><span class="hint">按高校表格最常见的退回原因排的</span></div>
+          <div class="panel-b">
+            <ul class="rule-list" id="ruleList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-h"><h2>我的档案卡</h2><span class="hint">只存在这台设备</span></div>
+          <div class="panel-b">
+            <p class="small muted" style="margin-bottom:14px">填一次，之后每份表都会跟档案卡对一遍：空着的必填项能直接补上，学号班级写错了也会指出来。</p>
+            <div class="form-2">
+              <div class="field"><label for="p-name">姓名</label><input id="p-name" autocomplete="off"></div>
+              <div class="field"><label for="p-studentId">学号</label><input id="p-studentId" autocomplete="off"></div>
+              <div class="field"><label for="p-className">班级</label><input id="p-className" placeholder="如 机电252班" autocomplete="off"></div>
+              <div class="field"><label for="p-college">学院</label><input id="p-college" autocomplete="off"></div>
+              <div class="field"><label for="p-major">专业</label><input id="p-major" autocomplete="off"></div>
+              <div class="field"><label for="p-phone">手机号</label><input id="p-phone" autocomplete="off"></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn sm primary" id="saveProfileBtn">保存档案卡</button>
+              <button class="btn sm" id="clearProfileBtn">清除</button>
+              <span class="small muted" id="profileState"></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h2>隐私这件事</h2></div>
+          <div class="panel-b small muted" style="display:grid;gap:8px">
+            <p>身份证号、手机号都在表里，所以这工具从头到尾<b style="color:var(--ink)">没有服务器</b>：解压 docx、查规则、改错格、重新打包，全部是页面里的 JavaScript 在本机做的。断网也能用。</p>
+            <p>在教室大屏或同学电脑上查表时，结果页有个「隐私打码」开关，预览里的姓名学号身份证会先遮住。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="studentResult" hidden>
+      <div class="panel scorebar" style="margin-top:22px">
+        <div class="score-ring">
+          <svg width="118" height="118" viewBox="0 0 118 118">
+            <circle cx="59" cy="59" r="52" fill="none" stroke="var(--panel2)" stroke-width="9"/>
+            <circle id="scoreArc" cx="59" cy="59" r="52" fill="none" stroke="var(--red)" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+          </svg>
+          <div class="num"><b id="scoreNum">–</b><span>格式分</span></div>
+        </div>
+        <div class="score-meta">
+          <div class="fname" id="resultFname"></div>
+          <p class="verdict" id="resultVerdict"></p>
+          <div class="counts" id="resultCounts"></div>
+        </div>
+        <div class="score-actions">
+          <button class="btn stamp" id="fixBtn">一键修复</button>
+          <button class="btn primary" id="downloadBtn" disabled>下载修好的 .docx</button>
+          <button class="btn" id="resetStudentBtn">换一份表</button>
+          <label class="toggle-line"><input type="checkbox" id="maskToggle"> 隐私打码预览</label>
+        </div>
+      </div>
+      <div class="result-grid">
+        <div>
+          <div class="issues" id="issueList"></div>
+        </div>
+        <div>
+          <div class="paper" id="paperPreview"></div>
+          <p class="preview-cap">表格预览 · 红框是必须改，黄框是建议改，点左边的问题能定位到格子</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 班委批审 ============ -->
+  <section class="view" id="view-batch">
+    <div class="hero">
+      <h1>全班的表，<span class="hl">一次看完。</span></h1>
+      <p class="sub">把收齐的 ZIP 拖进来，逐份查格式，再横着比一遍：<b>谁没交、谁交了两遍、谁的申请理由跟别人一模一样、谁把学院名字写错了</b>。批完生成催改清单，直接发班群。</p>
+    </div>
+
+    <div class="grid-student" id="batchTop">
+      <div class="stack">
+        <div class="drop" id="batchDrop" tabindex="0" role="button" aria-label="选择或拖入全班 ZIP 压缩包">
+          <div class="doc-ico"></div>
+          <h2>拖入全班 .docx 的 ZIP 压缩包</h2>
+          <p>也可以一次选中很多份 .docx · Word 的 ~$ 临时锁文件和假文档会自动过滤</p>
+          <div class="or btn-row" style="justify-content:center">
+            <button class="btn primary" id="pickZipBtn" type="button">选择 ZIP 或多份 .docx</button>
+            <button class="btn" id="demoBatchBtn" type="button">用示例班级演示</button>
+          </div>
+        </div>
+        <input type="file" id="zipInput" accept=".zip,.docx" multiple hidden>
+        <div class="err-msg" id="batchErr"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>花名册</h2><span class="hint">核对缺交 / 重交</span></div>
+        <div class="panel-b">
+          <div class="field">
+            <label for="rosterText">每行一个人：姓名、学号、或「学号 姓名」都行</label>
+            <textarea id="rosterText" rows="7" placeholder="23325215 李晓明&#10;23325216 王小雨&#10;23325217 张子涵"></textarea>
+          </div>
+          <button class="btn sm" id="recheckRosterBtn">按这份花名册重新核对</button>
+          <p class="small muted" style="margin-top:10px">花名册也只在页面内存里比对，不保存、不上传。</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="batchResult" hidden style="margin-top:20px">
+      <div class="stats" id="batchStats"></div>
+      <div class="result-grid" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+        <div class="panel">
+          <div class="panel-h"><h2>逐份结果</h2><span class="hint">点一行看这份表的问题</span></div>
+          <div class="panel-b" style="padding-left:10px;padding-right:10px">
+            <table class="sum" id="batchTable">
+              <thead><tr><th>姓名</th><th>分数</th><th>文件</th><th>必须改</th><th>建议改</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="panel">
+            <div class="panel-h"><h2>横向比对</h2><span class="hint">单看一份看不出来的问题</span></div>
+            <div class="panel-b" id="batchInsights"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h2>批完之后</h2></div>
+            <div class="panel-b stack" style="gap:10px">
+              <button class="btn primary" id="batchFixBtn">一键批量修复，打包 ZIP 下载</button>
+              <button class="btn" id="csvBtn">导出 CSV 汇总（身份证防科学计数法）</button>
+              <div class="field" style="margin:4px 0 0">
+                <label for="chaseText">催改清单 · 发班群用</label>
+                <textarea id="chaseText" rows="8" readonly></textarea>
+              </div>
+              <button class="btn" id="copyChaseBtn">复制催改清单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 学工部 ============ -->
+  <section class="view" id="view-admin">
+    <div class="hero">
+      <h1>把要求写进链接，<span class="hl">发出去就行。</span></h1>
+      <p class="sub">通知里写「文件名按学号-姓名、申请理由不少于 300 字」，总有人没看见。在这里定好规则，规则会编码进链接本身——<b>学生点开就自动套用并锁定</b>，不用注册、不用建活动，链接发班群或印成二维码都行。</p>
+    </div>
+
+    <div class="grid-2" style="margin-top:22px">
+      <div class="panel">
+        <div class="panel-h"><h2>规则配置</h2><span class="hint" id="adminLockHint"></span></div>
+        <div class="panel-b">
+          <fieldset id="ruleForm">
+            <div class="form-2">
+              <div class="field"><label for="r-org">发布单位</label><input id="r-org" placeholder="如 航空装备学院学工办"></div>
+              <div class="field"><label for="r-table">表格名称</label><input id="r-table" placeholder="如 国家奖学金申请表"></div>
+              <div class="field"><label for="r-college">学院标准名称</label><input id="r-college" placeholder="学生表里必须写这个全称"></div>
+              <div class="field"><label for="r-filename">文件命名格式</label>
+                <select id="r-filename">
+                  <option value="id-name-table">学号-姓名-表名.docx</option>
+                  <option value="name-id-table">姓名-学号-表名.docx</option>
+                  <option value="id-name">学号-姓名.docx</option>
+                  <option value="class-id-name">班级-学号-姓名.docx</option>
+                  <option value="none">不检查文件名</option>
+                </select>
+              </div>
+              <div class="field"><label for="r-date">出生年月格式</label>
+                <select id="r-date">
+                  <option value="Y年M月">2026年03月（YYYY年MM月）</option>
+                  <option value="Y.M">2026.03</option>
+                  <option value="Y-M">2026-03</option>
+                  <option value="Y/M">2026/03</option>
+                </select>
+              </div>
+              <div class="field"><label for="r-idlen">学号位数</label><input id="r-idlen" type="number" min="0" max="20" placeholder="如 8，留空不限"></div>
+              <div class="field"><label for="r-minreason">申请理由最少字数</label><input id="r-minreason" type="number" min="0" max="5000" value="100"></div>
+              <div class="field"><label for="r-deadline">截止时间</label><input id="r-deadline" type="datetime-local"></div>
+            </div>
+            <label class="checkline"><input type="checkbox" id="r-politics" checked><span>政治面貌必须写法定的全称（共青团员 / 中共党员 / 群众……）</span></label>
+            <label class="checkline"><input type="checkbox" id="r-hidden" checked><span>检查批注、修订痕迹这类隐形内容，修复时一并清掉</span></label>
+          </fieldset>
+          <div class="field" style="margin-top:14px">
+            <label for="r-base">页面地址</label>
+            <input id="r-base" placeholder="填这个页面发布后的地址，如 https://me.example.asia/check/">
+            <p class="note">规则编码在链接的 # 后面，不经过任何服务器。留空就只生成 #rule=… 片段，接在页面地址后面一样能用。</p>
+          </div>
+          <button class="btn primary" id="genLinkBtn" style="width:100%">生成专属链接和二维码</button>
+          <div id="linkBox" hidden style="margin-top:16px">
+            <div class="link-out">
+              <input id="ruleLink" readonly aria-label="专属链接">
+              <button class="btn" id="copyLinkBtn">复制</button>
+            </div>
+            <div class="qr-box" style="margin-top:16px">
+              <canvas id="qrCanvas" width="176" height="176"></canvas>
+              <div class="stack" style="gap:9px;flex:1;min-width:180px">
+                <p class="small muted" id="qrHint">二维码里就是上面这条链接，贴到通知里或班群公告里，学生扫开直接进自查。</p>
+                <button class="btn sm" id="downloadQrBtn">下载二维码 PNG</button>
+                <button class="btn sm" id="previewRuleBtn">以学生身份预览这套规则</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h2>通知截图提规则</h2><span class="hint">本地 OCR</span></div>
+        <div class="panel-b">
+          <p class="small muted">学工部发的是图片通知？把截图拖进来，页面在本机识别文字，再把截止时间、字数要求、命名格式这些挑出来填进左边的表。识别有错字很正常，提取完对一遍再生成链接。</p>
+          <p class="small muted" style="margin-top:8px"><b style="color:var(--ink)">说清楚一件事：</b>图片本身不上传，但中文识别模型（约十几 MB）第一次用要联网下载到浏览器，之后浏览器会缓存。</p>
+          <div class="drop" id="ocrDrop" tabindex="0" role="button" aria-label="上传通知截图" style="padding:26px 18px;margin-top:16px">
+            <h2 style="font-size:16px">拖入通知截图，或点这里选图</h2>
+            <p>PNG / JPG 都行，字越大越准</p>
+          </div>
+          <input type="file" id="ocrInput" accept="image/*" hidden>
+          <img class="ocr-img" id="ocrImg" alt="待识别的通知截图预览">
+          <div class="progress" id="ocrProgress"><i></i></div>
+          <p class="small muted" id="ocrStatus" style="margin-top:8px"></p>
+          <div class="field" style="margin-top:14px">
+            <label for="ocrText">通知文字（OCR 结果会出现在这里，也可以直接粘贴通知原文）</label>
+            <textarea id="ocrText" rows="8" placeholder="例如：各班级请于12月25日17:00前收齐《国家奖学金申请表》，文件名统一为学号-姓名-国家奖学金申请表，申请理由不少于300字……"></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary sm" id="extractBtn">从文字里提取规则</button>
+            <button class="btn sm" id="sampleNoticeBtn">填一份示例通知试试</button>
+          </div>
+          <ul class="detected" id="detectedList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>表格质检 · 全部计算在你的浏览器里完成：docx 解析、规则检查、修复写回、批量打包、CSV 导出都不联网。唯一的联网是 OCR 第一次下载中文模型。</p>
+    <p>检查结果是格式层面的提醒，不替学校做审核结论；身份证号校验只看位数和校验码，查不了真假。</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="data:application/javascript;base64,LyohIFFSaW91cyB2NC4wLjIgfCAoQykgMjAxNyBBbGFzZGFpciBNZXJjZXIgfCBHUEwgdjMgTGljZW5zZQpCYXNlZCBvbiBqc3FyZW5jb2RlIHwgKEMpIDIwMTAgdHpAZXhlY3BjLmNvbSB8IEdQTCB2MyBMaWNlbnNlCiovCiFmdW5jdGlvbih0LGUpeyJvYmplY3QiPT10eXBlb2YgZXhwb3J0cyYmInVuZGVmaW5lZCIhPXR5cGVvZiBtb2R1bGU/bW9kdWxlLmV4cG9ydHM9ZSgpOiJmdW5jdGlvbiI9PXR5cGVvZiBkZWZpbmUmJmRlZmluZS5hbWQ/ZGVmaW5lKGUpOnQuUVJpb3VzPWUoKX0odGhpcyxmdW5jdGlvbigpeyJ1c2Ugc3RyaWN0IjtmdW5jdGlvbiB0KHQsZSl7dmFyIG47cmV0dXJuImZ1bmN0aW9uIj09dHlwZW9mIE9iamVjdC5jcmVhdGU/bj1PYmplY3QuY3JlYXRlKHQpOihzLnByb3RvdHlwZT10LG49bmV3IHMscy5wcm90b3R5cGU9bnVsbCksZSYmaSghMCxuLGUpLG59ZnVuY3Rpb24gZShlLG4scyxyKXt2YXIgbz10aGlzO3JldHVybiJzdHJpbmciIT10eXBlb2YgZSYmKHI9cyxzPW4sbj1lLGU9bnVsbCksImZ1bmN0aW9uIiE9dHlwZW9mIG4mJihyPXMscz1uLG49ZnVuY3Rpb24oKXtyZXR1cm4gby5hcHBseSh0aGlzLGFyZ3VtZW50cyl9KSxpKCExLG4sbyxyKSxuLnByb3RvdHlwZT10KG8ucHJvdG90eXBlLHMpLG4ucHJvdG90eXBlLmNvbnN0cnVjdG9yPW4sbi5jbGFzc189ZXx8by5jbGFzc18sbi5zdXBlcl89byxufWZ1bmN0aW9uIGkodCxlLGkpe2Zvcih2YXIgbixzLGE9MCxoPShpPW8uY2FsbChhcmd1bWVudHMsMikpLmxlbmd0aDthPGg7YSsrKXtzPWlbYV07Zm9yKG4gaW4gcyl0JiYhci5jYWxsKHMsbil8fChlW25dPXNbbl0pfX1mdW5jdGlvbiBuKCl7fXZhciBzPWZ1bmN0aW9uKCl7fSxyPU9iamVjdC5wcm90b3R5cGUuaGFzT3duUHJvcGVydHksbz1BcnJheS5wcm90b3R5cGUuc2xpY2UsYT1lO24uY2xhc3NfPSJOZXZpcyIsbi5zdXBlcl89T2JqZWN0LG4uZXh0ZW5kPWE7dmFyIGg9bixmPWguZXh0ZW5kKGZ1bmN0aW9uKHQsZSxpKXt0aGlzLnFyaW91cz10LHRoaXMuZWxlbWVudD1lLHRoaXMuZWxlbWVudC5xcmlvdXM9dCx0aGlzLmVuYWJsZWQ9Qm9vbGVhbihpKX0se2RyYXc6ZnVuY3Rpb24odCl7fSxnZXRFbGVtZW50OmZ1bmN0aW9uKCl7cmV0dXJuIHRoaXMuZW5hYmxlZHx8KHRoaXMuZW5hYmxlZD0hMCx0aGlzLnJlbmRlcigpKSx0aGlzLmVsZW1lbnR9LGdldE1vZHVsZVNpemU6ZnVuY3Rpb24odCl7dmFyIGU9dGhpcy5xcmlvdXMsaT1lLnBhZGRpbmd8fDAsbj1NYXRoLmZsb29yKChlLnNpemUtMippKS90LndpZHRoKTtyZXR1cm4gTWF0aC5tYXgoMSxuKX0sZ2V0T2Zmc2V0OmZ1bmN0aW9uKHQpe3ZhciBlPXRoaXMucXJpb3VzLGk9ZS5wYWRkaW5nO2lmKG51bGwhPWkpcmV0dXJuIGk7dmFyIG49dGhpcy5nZXRNb2R1bGVTaXplKHQpLHM9TWF0aC5mbG9vcigoZS5zaXplLW4qdC53aWR0aCkvMik7cmV0dXJuIE1hdGgubWF4KDAscyl9LHJlbmRlcjpmdW5jdGlvbih0KXt0aGlzLmVuYWJsZWQmJih0aGlzLnJlc2l6ZSgpLHRoaXMucmVzZXQoKSx0aGlzLmRyYXcodCkpfSxyZXNldDpmdW5jdGlvbigpe30scmVzaXplOmZ1bmN0aW9uKCl7fX0pLGM9Zi5leHRlbmQoe2RyYXc6ZnVuY3Rpb24odCl7dmFyIGUsaSxuPXRoaXMucXJpb3VzLHM9dGhpcy5nZXRNb2R1bGVTaXplKHQpLHI9dGhpcy5nZXRPZmZzZXQodCksbz10aGlzLmVsZW1lbnQuZ2V0Q29udGV4dCgiMmQiKTtmb3Ioby5maWxsU3R5bGU9bi5mb3JlZ3JvdW5kLG8uZ2xvYmFsQWxwaGE9bi5mb3JlZ3JvdW5kQWxwaGEsZT0wO2U8dC53aWR0aDtlKyspZm9yKGk9MDtpPHQud2lkdGg7aSsrKXQuYnVmZmVyW2kqdC53aWR0aCtlXSYmby5maWxsUmVjdChzKmUrcixzKmkrcixzLHMpfSxyZXNldDpmdW5jdGlvbigpe3ZhciB0PXRoaXMucXJpb3VzLGU9dGhpcy5lbGVtZW50LmdldENvbnRleHQoIjJkIiksaT10LnNpemU7ZS5saW5lV2lkdGg9MSxlLmNsZWFyUmVjdCgwLDAsaSxpKSxlLmZpbGxTdHlsZT10LmJhY2tncm91bmQsZS5nbG9iYWxBbHBoYT10LmJhY2tncm91bmRBbHBoYSxlLmZpbGxSZWN0KDAsMCxpLGkpfSxyZXNpemU6ZnVuY3Rpb24oKXt2YXIgdD10aGlzLmVsZW1lbnQ7dC53aWR0aD10LmhlaWdodD10aGlzLnFyaW91cy5zaXplfX0pLHU9aC5leHRlbmQobnVsbCx7QkxPQ0s6WzAsMTEsMTUsMTksMjMsMjcsMzEsMTYsMTgsMjAsMjIsMjQsMjYsMjgsMjAsMjIsMjQsMjQsMjYsMjgsMjgsMjIsMjQsMjQsMjYsMjYsMjgsMjgsMjQsMjQsMjYsMjYsMjYsMjgsMjgsMjQsMjYsMjYsMjYsMjgsMjhdfSksbD1oLmV4dGVuZChudWxsLHtCTE9DS1M6WzEsMCwxOSw3LDEsMCwxNiwxMCwxLDAsMTMsMTMsMSwwLDksMTcsMSwwLDM0LDEwLDEsMCwyOCwxNiwxLDAsMjIsMjIsMSwwLDE2LDI4LDEsMCw1NSwxNSwxLDAsNDQsMjYsMiwwLDE3LDE4LDIsMCwxMywyMiwxLDAsODAsMjAsMiwwLDMyLDE4LDIsMCwyNCwyNiw0LDAsOSwxNiwxLDAsMTA4LDI2LDIsMCw0MywyNCwyLDIsMTUsMTgsMiwyLDExLDIyLDIsMCw2OCwxOCw0LDAsMjcsMTYsNCwwLDE5LDI0LDQsMCwxNSwyOCwyLDAsNzgsMjAsNCwwLDMxLDE4LDIsNCwxNCwxOCw0LDEsMTMsMjYsMiwwLDk3LDI0LDIsMiwzOCwyMiw0LDIsMTgsMjIsNCwyLDE0LDI2LDIsMCwxMTYsMzAsMywyLDM2LDIyLDQsNCwxNiwyMCw0LDQsMTIsMjQsMiwyLDY4LDE4LDQsMSw0MywyNiw2LDIsMTksMjQsNiwyLDE1LDI4LDQsMCw4MSwyMCwxLDQsNTAsMzAsNCw0LDIyLDI4LDMsOCwxMiwyNCwyLDIsOTIsMjQsNiwyLDM2LDIyLDQsNiwyMCwyNiw3LDQsMTQsMjgsNCwwLDEwNywyNiw4LDEsMzcsMjIsOCw0LDIwLDI0LDEyLDQsMTEsMjIsMywxLDExNSwzMCw0LDUsNDAsMjQsMTEsNSwxNiwyMCwxMSw1LDEyLDI0LDUsMSw4NywyMiw1LDUsNDEsMjQsNSw3LDI0LDMwLDExLDcsMTIsMjQsNSwxLDk4LDI0LDcsMyw0NSwyOCwxNSwyLDE5LDI0LDMsMTMsMTUsMzAsMSw1LDEwNywyOCwxMCwxLDQ2LDI4LDEsMTUsMjIsMjgsMiwxNywxNCwyOCw1LDEsMTIwLDMwLDksNCw0MywyNiwxNywxLDIyLDI4LDIsMTksMTQsMjgsMyw0LDExMywyOCwzLDExLDQ0LDI2LDE3LDQsMjEsMjYsOSwxNiwxMywyNiwzLDUsMTA3LDI4LDMsMTMsNDEsMjYsMTUsNSwyNCwzMCwxNSwxMCwxNSwyOCw0LDQsMTE2LDI4LDE3LDAsNDIsMjYsMTcsNiwyMiwyOCwxOSw2LDE2LDMwLDIsNywxMTEsMjgsMTcsMCw0NiwyOCw3LDE2LDI0LDMwLDM0LDAsMTMsMjQsNCw1LDEyMSwzMCw0LDE0LDQ3LDI4LDExLDE0LDI0LDMwLDE2LDE0LDE1LDMwLDYsNCwxMTcsMzAsNiwxNCw0NSwyOCwxMSwxNiwyNCwzMCwzMCwyLDE2LDMwLDgsNCwxMDYsMjYsOCwxMyw0NywyOCw3LDIyLDI0LDMwLDIyLDEzLDE1LDMwLDEwLDIsMTE0LDI4LDE5LDQsNDYsMjgsMjgsNiwyMiwyOCwzMyw0LDE2LDMwLDgsNCwxMjIsMzAsMjIsMyw0NSwyOCw4LDI2LDIzLDMwLDEyLDI4LDE1LDMwLDMsMTAsMTE3LDMwLDMsMjMsNDUsMjgsNCwzMSwyNCwzMCwxMSwzMSwxNSwzMCw3LDcsMTE2LDMwLDIxLDcsNDUsMjgsMSwzNywyMywzMCwxOSwyNiwxNSwzMCw1LDEwLDExNSwzMCwxOSwxMCw0NywyOCwxNSwyNSwyNCwzMCwyMywyNSwxNSwzMCwxMywzLDExNSwzMCwyLDI5LDQ2LDI4LDQyLDEsMjQsMzAsMjMsMjgsMTUsMzAsMTcsMCwxMTUsMzAsMTAsMjMsNDYsMjgsMTAsMzUsMjQsMzAsMTksMzUsMTUsMzAsMTcsMSwxMTUsMzAsMTQsMjEsNDYsMjgsMjksMTksMjQsMzAsMTEsNDYsMTUsMzAsMTMsNiwxMTUsMzAsMTQsMjMsNDYsMjgsNDQsNywyNCwzMCw1OSwxLDE2LDMwLDEyLDcsMTIxLDMwLDEyLDI2LDQ3LDI4LDM5LDE0LDI0LDMwLDIyLDQxLDE1LDMwLDYsMTQsMTIxLDMwLDYsMzQsNDcsMjgsNDYsMTAsMjQsMzAsMiw2NCwxNSwzMCwxNyw0LDEyMiwzMCwyOSwxNCw0NiwyOCw0OSwxMCwyNCwzMCwyNCw0NiwxNSwzMCw0LDE4LDEyMiwzMCwxMywzMiw0NiwyOCw0OCwxNCwyNCwzMCw0MiwzMiwxNSwzMCwyMCw0LDExNywzMCw0MCw3LDQ3LDI4LDQzLDIyLDI0LDMwLDEwLDY3LDE1LDMwLDE5LDYsMTE4LDMwLDE4LDMxLDQ3LDI4LDM0LDM0LDI0LDMwLDIwLDYxLDE1LDMwXSxGSU5BTF9GT1JNQVQ6WzMwNjYwLDI5NDI3LDMyMTcwLDMwODc3LDI2MTU5LDI1MzY4LDI3NzEzLDI2OTk4LDIxNTIyLDIwNzczLDI0MTg4LDIzMzcxLDE3OTEzLDE2NTkwLDIwMzc1LDE5MTA0LDEzNjYzLDEyMzkyLDE2MTc3LDE0ODU0LDkzOTYsODU3OSwxMTk5NCwxMTI0NSw1NzY5LDUwNTQsNzM5OSw2NjA4LDE4OTAsNTk3LDMzNDAsMjEwN10sTEVWRUxTOntMOjEsTToyLFE6MyxIOjR9fSksXz1oLmV4dGVuZChudWxsLHtFWFBPTkVOVDpbMSwyLDQsOCwxNiwzMiw2NCwxMjgsMjksNTgsMTE2LDIzMiwyMDUsMTM1LDE5LDM4LDc2LDE1Miw0NSw5MCwxODAsMTE3LDIzNCwyMDEsMTQzLDMsNiwxMiwyNCw0OCw5NiwxOTIsMTU3LDM5LDc4LDE1NiwzNyw3NCwxNDgsNTMsMTA2LDIxMiwxODEsMTE5LDIzOCwxOTMsMTU5LDM1LDcwLDE0MCw1LDEwLDIwLDQwLDgwLDE2MCw5MywxODYsMTA1LDIxMCwxODUsMTExLDIyMiwxNjEsOTUsMTkwLDk3LDE5NCwxNTMsNDcsOTQsMTg4LDEwMSwyMDIsMTM3LDE1LDMwLDYwLDEyMCwyNDAsMjUzLDIzMSwyMTEsMTg3LDEwNywyMTQsMTc3LDEyNywyNTQsMjI1LDIyMywxNjMsOTEsMTgyLDExMywyMjYsMjE3LDE3NSw2NywxMzQsMTcsMzQsNjgsMTM2LDEzLDI2LDUyLDEwNCwyMDgsMTg5LDEwMywyMDYsMTI5LDMxLDYyLDEyNCwyNDgsMjM3LDE5OSwxNDcsNTksMTE4LDIzNiwxOTcsMTUxLDUxLDEwMiwyMDQsMTMzLDIzLDQ2LDkyLDE4NCwxMDksMjE4LDE2OSw3OSwxNTgsMzMsNjYsMTMyLDIxLDQyLDg0LDE2OCw3NywxNTQsNDEsODIsMTY0LDg1LDE3MCw3MywxNDYsNTcsMTE0LDIyOCwyMTMsMTgzLDExNSwyMzAsMjA5LDE5MSw5OSwxOTgsMTQ1LDYzLDEyNiwyNTIsMjI5LDIxNSwxNzksMTIzLDI0NiwyNDEsMjU1LDIyNywyMTksMTcxLDc1LDE1MCw0OSw5OCwxOTYsMTQ5LDU1LDExMCwyMjAsMTY1LDg3LDE3NCw2NSwxMzAsMjUsNTAsMTAwLDIwMCwxNDEsNywxNCwyOCw1NiwxMTIsMjI0LDIyMSwxNjcsODMsMTY2LDgxLDE2Miw4OSwxNzgsMTIxLDI0MiwyNDksMjM5LDE5NSwxNTUsNDMsODYsMTcyLDY5LDEzOCw5LDE4LDM2LDcyLDE0NCw2MSwxMjIsMjQ0LDI0NSwyNDcsMjQzLDI1MSwyMzUsMjAzLDEzOSwxMSwyMiw0NCw4OCwxNzYsMTI1LDI1MCwyMzMsMjA3LDEzMSwyNyw1NCwxMDgsMjE2LDE3Myw3MSwxNDIsMF0sTE9HOlsyNTUsMCwxLDI1LDIsNTAsMjYsMTk4LDMsMjIzLDUxLDIzOCwyNywxMDQsMTk5LDc1LDQsMTAwLDIyNCwxNCw1MiwxNDEsMjM5LDEyOSwyOCwxOTMsMTA1LDI0OCwyMDAsOCw3NiwxMTMsNSwxMzgsMTAxLDQ3LDIyNSwzNiwxNSwzMyw1MywxNDcsMTQyLDIxOCwyNDAsMTgsMTMwLDY5LDI5LDE4MSwxOTQsMTI1LDEwNiwzOSwyNDksMTg1LDIwMSwxNTQsOSwxMjAsNzcsMjI4LDExNCwxNjYsNiwxOTEsMTM5LDk4LDEwMiwyMjEsNDgsMjUzLDIyNiwxNTIsMzcsMTc5LDE2LDE0NSwzNCwxMzYsNTQsMjA4LDE0OCwyMDYsMTQzLDE1MCwyMTksMTg5LDI0MSwyMTAsMTksOTIsMTMxLDU2LDcwLDY0LDMwLDY2LDE4MiwxNjMsMTk1LDcyLDEyNiwxMTAsMTA3LDU4LDQwLDg0LDI1MCwxMzMsMTg2LDYxLDIwMiw5NCwxNTUsMTU5LDEwLDIxLDEyMSw0Myw3OCwyMTIsMjI5LDE3MiwxMTUsMjQzLDE2Nyw4Nyw3LDExMiwxOTIsMjQ3LDE0MCwxMjgsOTksMTMsMTAzLDc0LDIyMiwyMzcsNDksMTk3LDI1NCwyNCwyMjcsMTY1LDE1MywxMTksMzgsMTg0LDE4MCwxMjQsMTcsNjgsMTQ2LDIxNywzNSwzMiwxMzcsNDYsNTUsNjMsMjA5LDkxLDE0OSwxODgsMjA3LDIwNSwxNDQsMTM1LDE1MSwxNzgsMjIwLDI1MiwxOTAsOTcsMjQyLDg2LDIxMSwxNzEsMjAsNDIsOTMsMTU4LDEzMiw2MCw1Nyw4Myw3MSwxMDksNjUsMTYyLDMxLDQ1LDY3LDIxNiwxODMsMTIzLDE2NCwxMTgsMTk2LDIzLDczLDIzNiwxMjcsMTIsMTExLDI0NiwxMDgsMTYxLDU5LDgyLDQxLDE1Nyw4NSwxNzAsMjUxLDk2LDEzNCwxNzcsMTg3LDIwNCw2Miw5MCwyMDMsODksOTUsMTc2LDE1NiwxNjksMTYwLDgxLDExLDI0NSwyMiwyMzUsMTIyLDExNyw0NCwyMTUsNzksMTc0LDIxMywyMzMsMjMwLDIzMSwxNzMsMjMyLDExNiwyMTQsMjQ0LDIzNCwxNjgsODAsODgsMTc1XX0pLGQ9aC5leHRlbmQobnVsbCx7QkxPQ0s6WzMyMjAsMTQ2OCwyNzEzLDEyMzUsMzA2MiwxODkwLDIxMTksMTU0OSwyMzQ0LDI5MzYsMTExNywyNTgzLDEzMzAsMjQ3MCwxNjY3LDIyNDksMjAyOCwzNzgwLDQ4MSw0MDExLDE0MiwzMDk4LDgzMSwzNDQ1LDU5MiwyNTE3LDE3NzYsMjIzNCwxOTUxLDI4MjcsMTA3MCwyNjYwLDEzNDUsMzE3N119KSx2PWguZXh0ZW5kKGZ1bmN0aW9uKHQpe3ZhciBlLGksbixzLHIsbz10LnZhbHVlLmxlbmd0aDtmb3IodGhpcy5fYmFkbmVzcz1bXSx0aGlzLl9sZXZlbD1sLkxFVkVMU1t0LmxldmVsXSx0aGlzLl9wb2x5bm9taWFsPVtdLHRoaXMuX3ZhbHVlPXQudmFsdWUsdGhpcy5fdmVyc2lvbj0wLHRoaXMuX3N0cmluZ0J1ZmZlcj1bXTt0aGlzLl92ZXJzaW9uPDQwJiYodGhpcy5fdmVyc2lvbisrLG49NCoodGhpcy5fbGV2ZWwtMSkrMTYqKHRoaXMuX3ZlcnNpb24tMSkscz1sLkJMT0NLU1tuKytdLHI9bC5CTE9DS1NbbisrXSxlPWwuQkxPQ0tTW24rK10saT1sLkJMT0NLU1tuXSxuPWUqKHMrcikrci0zKyh0aGlzLl92ZXJzaW9uPD05KSwhKG88PW4pKTspO3RoaXMuX2RhdGFCbG9jaz1lLHRoaXMuX2VjY0Jsb2NrPWksdGhpcy5fbmVjY0Jsb2NrMT1zLHRoaXMuX25lY2NCbG9jazI9cjt2YXIgYT10aGlzLndpZHRoPTE3KzQqdGhpcy5fdmVyc2lvbjt0aGlzLmJ1ZmZlcj12Ll9jcmVhdGVBcnJheShhKmEpLHRoaXMuX2VjYz12Ll9jcmVhdGVBcnJheShlKyhlK2kpKihzK3IpK3IpLHRoaXMuX21hc2s9di5fY3JlYXRlQXJyYXkoKGEqKGErMSkrMSkvMiksdGhpcy5faW5zZXJ0RmluZGVycygpLHRoaXMuX2luc2VydEFsaWdubWVudHMoKSx0aGlzLmJ1ZmZlcls4K2EqKGEtOCldPTEsdGhpcy5faW5zZXJ0VGltaW5nR2FwKCksdGhpcy5fcmV2ZXJzZU1hc2soKSx0aGlzLl9pbnNlcnRUaW1pbmdSb3dBbmRDb2x1bW4oKSx0aGlzLl9pbnNlcnRWZXJzaW9uKCksdGhpcy5fc3luY01hc2soKSx0aGlzLl9jb252ZXJ0Qml0U3RyZWFtKG8pLHRoaXMuX2NhbGN1bGF0ZVBvbHlub21pYWwoKSx0aGlzLl9hcHBlbmRFY2NUb0RhdGEoKSx0aGlzLl9pbnRlcmxlYXZlQmxvY2tzKCksdGhpcy5fcGFjaygpLHRoaXMuX2ZpbmlzaCgpfSx7X2FkZEFsaWdubWVudDpmdW5jdGlvbih0LGUpe3ZhciBpLG49dGhpcy5idWZmZXIscz10aGlzLndpZHRoO2ZvcihuW3QrcyplXT0xLGk9LTI7aTwyO2krKyluW3QraStzKihlLTIpXT0xLG5bdC0yK3MqKGUraSsxKV09MSxuW3QrMitzKihlK2kpXT0xLG5bdCtpKzErcyooZSsyKV09MTtmb3IoaT0wO2k8MjtpKyspdGhpcy5fc2V0TWFzayh0LTEsZStpKSx0aGlzLl9zZXRNYXNrKHQrMSxlLWkpLHRoaXMuX3NldE1hc2sodC1pLGUtMSksdGhpcy5fc2V0TWFzayh0K2ksZSsxKX0sX2FwcGVuZERhdGE6ZnVuY3Rpb24odCxlLGksbil7dmFyIHMscixvLGE9dGhpcy5fcG9seW5vbWlhbCxoPXRoaXMuX3N0cmluZ0J1ZmZlcjtmb3Iocj0wO3I8bjtyKyspaFtpK3JdPTA7Zm9yKHI9MDtyPGU7cisrKXtpZigyNTUhPT0ocz1fLkxPR1toW3Qrcl1eaFtpXV0pKWZvcihvPTE7bzxuO28rKyloW2krby0xXT1oW2krb11eXy5FWFBPTkVOVFt2Ll9tb2ROKHMrYVtuLW9dKV07ZWxzZSBmb3Iobz1pO288aStuO28rKyloW29dPWhbbysxXTtoW2krbi0xXT0yNTU9PT1zPzA6Xy5FWFBPTkVOVFt2Ll9tb2ROKHMrYVswXSldfX0sX2FwcGVuZEVjY1RvRGF0YTpmdW5jdGlvbigpe3ZhciB0LGU9MCxpPXRoaXMuX2RhdGFCbG9jayxuPXRoaXMuX2NhbGN1bGF0ZU1heExlbmd0aCgpLHM9dGhpcy5fZWNjQmxvY2s7Zm9yKHQ9MDt0PHRoaXMuX25lY2NCbG9jazE7dCsrKXRoaXMuX2FwcGVuZERhdGEoZSxpLG4scyksZSs9aSxuKz1zO2Zvcih0PTA7dDx0aGlzLl9uZWNjQmxvY2syO3QrKyl0aGlzLl9hcHBlbmREYXRhKGUsaSsxLG4scyksZSs9aSsxLG4rPXN9LF9hcHBseU1hc2s6ZnVuY3Rpb24odCl7dmFyIGUsaSxuLHMscj10aGlzLmJ1ZmZlcixvPXRoaXMud2lkdGg7c3dpdGNoKHQpe2Nhc2UgMDpmb3Iocz0wO3M8bztzKyspZm9yKG49MDtuPG87bisrKW4rcyYxfHx0aGlzLl9pc01hc2tlZChuLHMpfHwocltuK3Mqb11ePTEpO2JyZWFrO2Nhc2UgMTpmb3Iocz0wO3M8bztzKyspZm9yKG49MDtuPG87bisrKTEmc3x8dGhpcy5faXNNYXNrZWQobixzKXx8KHJbbitzKm9dXj0xKTticmVhaztjYXNlIDI6Zm9yKHM9MDtzPG87cysrKWZvcihlPTAsbj0wO248bztuKyssZSsrKTM9PT1lJiYoZT0wKSxlfHx0aGlzLl9pc01hc2tlZChuLHMpfHwocltuK3Mqb11ePTEpO2JyZWFrO2Nhc2UgMzpmb3IoaT0wLHM9MDtzPG87cysrLGkrKylmb3IoMz09PWkmJihpPTApLGU9aSxuPTA7bjxvO24rKyxlKyspMz09PWUmJihlPTApLGV8fHRoaXMuX2lzTWFza2VkKG4scyl8fChyW24rcypvXV49MSk7YnJlYWs7Y2FzZSA0OmZvcihzPTA7czxvO3MrKylmb3IoZT0wLGk9cz4+MSYxLG49MDtuPG87bisrLGUrKykzPT09ZSYmKGU9MCxpPSFpKSxpfHx0aGlzLl9pc01hc2tlZChuLHMpfHwocltuK3Mqb11ePTEpO2JyZWFrO2Nhc2UgNTpmb3IoaT0wLHM9MDtzPG87cysrLGkrKylmb3IoMz09PWkmJihpPTApLGU9MCxuPTA7bjxvO24rKyxlKyspMz09PWUmJihlPTApLChuJnMmMSkrISghZXwhaSl8fHRoaXMuX2lzTWFza2VkKG4scyl8fChyW24rcypvXV49MSk7YnJlYWs7Y2FzZSA2OmZvcihpPTAscz0wO3M8bztzKyssaSsrKWZvcigzPT09aSYmKGk9MCksZT0wLG49MDtuPG87bisrLGUrKykzPT09ZSYmKGU9MCksKG4mcyYxKSsoZSYmZT09PWkpJjF8fHRoaXMuX2lzTWFza2VkKG4scyl8fChyW24rcypvXV49MSk7YnJlYWs7Y2FzZSA3OmZvcihpPTAscz0wO3M8bztzKyssaSsrKWZvcigzPT09aSYmKGk9MCksZT0wLG49MDtuPG87bisrLGUrKykzPT09ZSYmKGU9MCksKGUmJmU9PT1pKSsobitzJjEpJjF8fHRoaXMuX2lzTWFza2VkKG4scyl8fChyW24rcypvXV49MSl9fSxfY2FsY3VsYXRlTWF4TGVuZ3RoOmZ1bmN0aW9uKCl7cmV0dXJuIHRoaXMuX2RhdGFCbG9jayoodGhpcy5fbmVjY0Jsb2NrMSt0aGlzLl9uZWNjQmxvY2syKSt0aGlzLl9uZWNjQmxvY2syfSxfY2FsY3VsYXRlUG9seW5vbWlhbDpmdW5jdGlvbigpe3ZhciB0LGUsaT10aGlzLl9lY2NCbG9jayxuPXRoaXMuX3BvbHlub21pYWw7Zm9yKG5bMF09MSx0PTA7dDxpO3QrKyl7Zm9yKG5bdCsxXT0xLGU9dDtlPjA7ZS0tKW5bZV09bltlXT9uW2UtMV1eXy5FWFBPTkVOVFt2Ll9tb2ROKF8uTE9HW25bZV1dK3QpXTpuW2UtMV07blswXT1fLkVYUE9ORU5UW3YuX21vZE4oXy5MT0dbblswXV0rdCldfWZvcih0PTA7dDw9aTt0Kyspblt0XT1fLkxPR1tuW3RdXX0sX2NoZWNrQmFkbmVzczpmdW5jdGlvbigpe3ZhciB0LGUsaSxuLHMscj0wLG89dGhpcy5fYmFkbmVzcyxhPXRoaXMuYnVmZmVyLGg9dGhpcy53aWR0aDtmb3Iocz0wO3M8aC0xO3MrKylmb3Iobj0wO248aC0xO24rKykoYVtuK2gqc10mJmFbbisxK2gqc10mJmFbbitoKihzKzEpXSYmYVtuKzEraCoocysxKV18fCEoYVtuK2gqc118fGFbbisxK2gqc118fGFbbitoKihzKzEpXXx8YVtuKzEraCoocysxKV0pKSYmKHIrPXYuTjIpO3ZhciBmPTA7Zm9yKHM9MDtzPGg7cysrKXtmb3IoaT0wLG9bMF09MCx0PTAsbj0wO248aDtuKyspdD09PShlPWFbbitoKnNdKT9vW2ldKys6b1srK2ldPTEsZis9KHQ9ZSk/MTotMTtyKz10aGlzLl9nZXRCYWRuZXNzKGkpfWY8MCYmKGY9LWYpO3ZhciBjPTAsdT1mO2Zvcih1Kz11PDwyLHU8PD0xO3U+aCpoOyl1LT1oKmgsYysrO2ZvcihyKz1jKnYuTjQsbj0wO248aDtuKyspe2ZvcihpPTAsb1swXT0wLHQ9MCxzPTA7czxoO3MrKyl0PT09KGU9YVtuK2gqc10pP29baV0rKzpvWysraV09MSx0PWU7cis9dGhpcy5fZ2V0QmFkbmVzcyhpKX1yZXR1cm4gcn0sX2NvbnZlcnRCaXRTdHJlYW06ZnVuY3Rpb24odCl7dmFyIGUsaSxuPXRoaXMuX2VjYyxzPXRoaXMuX3ZlcnNpb247Zm9yKGk9MDtpPHQ7aSsrKW5baV09dGhpcy5fdmFsdWUuY2hhckNvZGVBdChpKTt2YXIgcj10aGlzLl9zdHJpbmdCdWZmZXI9bi5zbGljZSgpLG89dGhpcy5fY2FsY3VsYXRlTWF4TGVuZ3RoKCk7dD49by0yJiYodD1vLTIscz45JiZ0LS0pO3ZhciBhPXQ7aWYocz45KXtmb3IoclthKzJdPTAsclthKzNdPTA7YS0tOyllPXJbYV0sclthKzNdfD0yNTUmZTw8NCxyW2ErMl09ZT4+NDtyWzJdfD0yNTUmdDw8NCxyWzFdPXQ+PjQsclswXT02NHx0Pj4xMn1lbHNle2ZvcihyW2ErMV09MCxyW2ErMl09MDthLS07KWU9clthXSxyW2ErMl18PTI1NSZlPDw0LHJbYSsxXT1lPj40O3JbMV18PTI1NSZ0PDw0LHJbMF09NjR8dD4+NH1mb3IoYT10KzMtKHM8MTApO2E8bzspclthKytdPTIzNixyW2ErK109MTd9LF9nZXRCYWRuZXNzOmZ1bmN0aW9uKHQpe3ZhciBlLGk9MCxuPXRoaXMuX2JhZG5lc3M7Zm9yKGU9MDtlPD10O2UrKyluW2VdPj01JiYoaSs9di5OMStuW2VdLTUpO2ZvcihlPTM7ZTx0LTE7ZSs9MiluW2UtMl09PT1uW2UrMl0mJm5bZSsyXT09PW5bZS0xXSYmbltlLTFdPT09bltlKzFdJiYzKm5bZS0xXT09PW5bZV0mJigwPT09bltlLTNdfHxlKzM+dHx8MypuW2UtM10+PTQqbltlXXx8MypuW2UrM10+PTQqbltlXSkmJihpKz12Lk4zKTtyZXR1cm4gaX0sX2ZpbmlzaDpmdW5jdGlvbigpe3RoaXMuX3N0cmluZ0J1ZmZlcj10aGlzLmJ1ZmZlci5zbGljZSgpO3ZhciB0LGUsaT0wLG49M2U0O2ZvcihlPTA7ZTw4JiYodGhpcy5fYXBwbHlNYXNrKGUpLCh0PXRoaXMuX2NoZWNrQmFkbmVzcygpKTxuJiYobj10LGk9ZSksNyE9PWkpO2UrKyl0aGlzLmJ1ZmZlcj10aGlzLl9zdHJpbmdCdWZmZXIuc2xpY2UoKTtpIT09ZSYmdGhpcy5fYXBwbHlNYXNrKGkpLG49bC5GSU5BTF9GT1JNQVRbaSsodGhpcy5fbGV2ZWwtMTw8MyldO3ZhciBzPXRoaXMuYnVmZmVyLHI9dGhpcy53aWR0aDtmb3IoZT0wO2U8ODtlKyssbj4+PTEpMSZuJiYoc1tyLTEtZSs4KnJdPTEsZTw2P3NbOCtyKmVdPTE6c1s4K3IqKGUrMSldPTEpO2ZvcihlPTA7ZTw3O2UrKyxuPj49MSkxJm4mJihzWzgrciooci03K2UpXT0xLGU/c1s2LWUrOCpyXT0xOnNbNys4KnJdPTEpfSxfaW50ZXJsZWF2ZUJsb2NrczpmdW5jdGlvbigpe3ZhciB0LGUsaT10aGlzLl9kYXRhQmxvY2ssbj10aGlzLl9lY2Mscz10aGlzLl9lY2NCbG9jayxyPTAsbz10aGlzLl9jYWxjdWxhdGVNYXhMZW5ndGgoKSxhPXRoaXMuX25lY2NCbG9jazEsaD10aGlzLl9uZWNjQmxvY2syLGY9dGhpcy5fc3RyaW5nQnVmZmVyO2Zvcih0PTA7dDxpO3QrKyl7Zm9yKGU9MDtlPGE7ZSsrKW5bcisrXT1mW3QrZSppXTtmb3IoZT0wO2U8aDtlKyspbltyKytdPWZbYSppK3QrZSooaSsxKV19Zm9yKGU9MDtlPGg7ZSsrKW5bcisrXT1mW2EqaSt0K2UqKGkrMSldO2Zvcih0PTA7dDxzO3QrKylmb3IoZT0wO2U8YStoO2UrKyluW3IrK109ZltvK3QrZSpzXTt0aGlzLl9zdHJpbmdCdWZmZXI9bn0sX2luc2VydEFsaWdubWVudHM6ZnVuY3Rpb24oKXt2YXIgdCxlLGksbj10aGlzLl92ZXJzaW9uLHM9dGhpcy53aWR0aDtpZihuPjEpZm9yKHQ9dS5CTE9DS1tuXSxpPXMtNzs7KXtmb3IoZT1zLTc7ZT50LTMmJih0aGlzLl9hZGRBbGlnbm1lbnQoZSxpKSwhKGU8dCkpOyllLT10O2lmKGk8PXQrOSlicmVhaztpLT10LHRoaXMuX2FkZEFsaWdubWVudCg2LGkpLHRoaXMuX2FkZEFsaWdubWVudChpLDYpfX0sX2luc2VydEZpbmRlcnM6ZnVuY3Rpb24oKXt2YXIgdCxlLGksbixzPXRoaXMuYnVmZmVyLHI9dGhpcy53aWR0aDtmb3IodD0wO3Q8Mzt0Kyspe2ZvcihlPTAsbj0wLDE9PT10JiYoZT1yLTcpLDI9PT10JiYobj1yLTcpLHNbbiszK3IqKGUrMyldPTEsaT0wO2k8NjtpKyspc1tuK2krciplXT0xLHNbbityKihlK2krMSldPTEsc1tuKzYrciooZStpKV09MSxzW24raSsxK3IqKGUrNildPTE7Zm9yKGk9MTtpPDU7aSsrKXRoaXMuX3NldE1hc2sobitpLGUrMSksdGhpcy5fc2V0TWFzayhuKzEsZStpKzEpLHRoaXMuX3NldE1hc2sobis1LGUraSksdGhpcy5fc2V0TWFzayhuK2krMSxlKzUpO2ZvcihpPTI7aTw0O2krKylzW24raStyKihlKzIpXT0xLHNbbisyK3IqKGUraSsxKV09MSxzW24rNCtyKihlK2kpXT0xLHNbbitpKzErciooZSs0KV09MX19LF9pbnNlcnRUaW1pbmdHYXA6ZnVuY3Rpb24oKXt2YXIgdCxlLGk9dGhpcy53aWR0aDtmb3IoZT0wO2U8NztlKyspdGhpcy5fc2V0TWFzayg3LGUpLHRoaXMuX3NldE1hc2soaS04LGUpLHRoaXMuX3NldE1hc2soNyxlK2ktNyk7Zm9yKHQ9MDt0PDg7dCsrKXRoaXMuX3NldE1hc2sodCw3KSx0aGlzLl9zZXRNYXNrKHQraS04LDcpLHRoaXMuX3NldE1hc2sodCxpLTgpfSxfaW5zZXJ0VGltaW5nUm93QW5kQ29sdW1uOmZ1bmN0aW9uKCl7dmFyIHQsZT10aGlzLmJ1ZmZlcixpPXRoaXMud2lkdGg7Zm9yKHQ9MDt0PGktMTQ7dCsrKTEmdD8odGhpcy5fc2V0TWFzayg4K3QsNiksdGhpcy5fc2V0TWFzayg2LDgrdCkpOihlWzgrdCs2KmldPTEsZVs2K2kqKDgrdCldPTEpfSxfaW5zZXJ0VmVyc2lvbjpmdW5jdGlvbigpe3ZhciB0LGUsaSxuLHM9dGhpcy5idWZmZXIscj10aGlzLl92ZXJzaW9uLG89dGhpcy53aWR0aDtpZihyPjYpZm9yKHQ9ZC5CTE9DS1tyLTddLGU9MTcsaT0wO2k8NjtpKyspZm9yKG49MDtuPDM7bisrLGUtLSkxJihlPjExP3I+PmUtMTI6dD4+ZSk/KHNbNS1pK28qKDItbitvLTExKV09MSxzWzItbitvLTExK28qKDUtaSldPTEpOih0aGlzLl9zZXRNYXNrKDUtaSwyLW4rby0xMSksdGhpcy5fc2V0TWFzaygyLW4rby0xMSw1LWkpKX0sX2lzTWFza2VkOmZ1bmN0aW9uKHQsZSl7dmFyIGk9di5fZ2V0TWFza0JpdCh0LGUpO3JldHVybiAxPT09dGhpcy5fbWFza1tpXX0sX3BhY2s6ZnVuY3Rpb24oKXt2YXIgdCxlLGksbj0xLHM9MSxyPXRoaXMud2lkdGgsbz1yLTEsYT1yLTEsaD0odGhpcy5fZGF0YUJsb2NrK3RoaXMuX2VjY0Jsb2NrKSoodGhpcy5fbmVjY0Jsb2NrMSt0aGlzLl9uZWNjQmxvY2syKSt0aGlzLl9uZWNjQmxvY2syO2ZvcihlPTA7ZTxoO2UrKylmb3IodD10aGlzLl9zdHJpbmdCdWZmZXJbZV0saT0wO2k8ODtpKyssdDw8PTEpezEyOCZ0JiYodGhpcy5idWZmZXJbbytyKmFdPTEpO2Rve3M/by0tOihvKyssbj8wIT09YT9hLS06KG49IW4sNj09PShvLT0yKSYmKG8tLSxhPTkpKTphIT09ci0xP2ErKzoobj0hbiw2PT09KG8tPTIpJiYoby0tLGEtPTgpKSkscz0hc313aGlsZSh0aGlzLl9pc01hc2tlZChvLGEpKX19LF9yZXZlcnNlTWFzazpmdW5jdGlvbigpe3ZhciB0LGUsaT10aGlzLndpZHRoO2Zvcih0PTA7dDw5O3QrKyl0aGlzLl9zZXRNYXNrKHQsOCk7Zm9yKHQ9MDt0PDg7dCsrKXRoaXMuX3NldE1hc2sodCtpLTgsOCksdGhpcy5fc2V0TWFzayg4LHQpO2ZvcihlPTA7ZTw3O2UrKyl0aGlzLl9zZXRNYXNrKDgsZStpLTcpfSxfc2V0TWFzazpmdW5jdGlvbih0LGUpe3ZhciBpPXYuX2dldE1hc2tCaXQodCxlKTt0aGlzLl9tYXNrW2ldPTF9LF9zeW5jTWFzazpmdW5jdGlvbigpe3ZhciB0LGUsaT10aGlzLndpZHRoO2ZvcihlPTA7ZTxpO2UrKylmb3IodD0wO3Q8PWU7dCsrKXRoaXMuYnVmZmVyW3QraSplXSYmdGhpcy5fc2V0TWFzayh0LGUpfX0se19jcmVhdGVBcnJheTpmdW5jdGlvbih0KXt2YXIgZSxpPVtdO2ZvcihlPTA7ZTx0O2UrKylpW2VdPTA7cmV0dXJuIGl9LF9nZXRNYXNrQml0OmZ1bmN0aW9uKHQsZSl7dmFyIGk7cmV0dXJuIHQ+ZSYmKGk9dCx0PWUsZT1pKSxpPWUsaSs9ZSplLGk+Pj0xLGkrPXR9LF9tb2ROOmZ1bmN0aW9uKHQpe2Zvcig7dD49MjU1Oyl0PSgodC09MjU1KT4+OCkrKDI1NSZ0KTtyZXR1cm4gdH0sTjE6MyxOMjozLE4zOjQwLE40OjEwfSkscD12LG09Zi5leHRlbmQoe2RyYXc6ZnVuY3Rpb24oKXt0aGlzLmVsZW1lbnQuc3JjPXRoaXMucXJpb3VzLnRvRGF0YVVSTCgpfSxyZXNldDpmdW5jdGlvbigpe3RoaXMuZWxlbWVudC5zcmM9IiJ9LHJlc2l6ZTpmdW5jdGlvbigpe3ZhciB0PXRoaXMuZWxlbWVudDt0LndpZHRoPXQuaGVpZ2h0PXRoaXMucXJpb3VzLnNpemV9fSksZz1oLmV4dGVuZChmdW5jdGlvbih0LGUsaSxuKXt0aGlzLm5hbWU9dCx0aGlzLm1vZGlmaWFibGU9Qm9vbGVhbihlKSx0aGlzLmRlZmF1bHRWYWx1ZT1pLHRoaXMuX3ZhbHVlVHJhbnNmb3JtZXI9bn0se3RyYW5zZm9ybTpmdW5jdGlvbih0KXt2YXIgZT10aGlzLl92YWx1ZVRyYW5zZm9ybWVyO3JldHVybiJmdW5jdGlvbiI9PXR5cGVvZiBlP2UodCx0aGlzKTp0fX0pLGs9aC5leHRlbmQobnVsbCx7YWJzOmZ1bmN0aW9uKHQpe3JldHVybiBudWxsIT10P01hdGguYWJzKHQpOm51bGx9LGhhc093bjpmdW5jdGlvbih0LGUpe3JldHVybiBPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwodCxlKX0sbm9vcDpmdW5jdGlvbigpe30sdG9VcHBlckNhc2U6ZnVuY3Rpb24odCl7cmV0dXJuIG51bGwhPXQ/dC50b1VwcGVyQ2FzZSgpOm51bGx9fSksdz1oLmV4dGVuZChmdW5jdGlvbih0KXt0aGlzLm9wdGlvbnM9e30sdC5mb3JFYWNoKGZ1bmN0aW9uKHQpe3RoaXMub3B0aW9uc1t0Lm5hbWVdPXR9LHRoaXMpfSx7ZXhpc3RzOmZ1bmN0aW9uKHQpe3JldHVybiBudWxsIT10aGlzLm9wdGlvbnNbdF19LGdldDpmdW5jdGlvbih0LGUpe3JldHVybiB3Ll9nZXQodGhpcy5vcHRpb25zW3RdLGUpfSxnZXRBbGw6ZnVuY3Rpb24odCl7dmFyIGUsaT10aGlzLm9wdGlvbnMsbj17fTtmb3IoZSBpbiBpKWsuaGFzT3duKGksZSkmJihuW2VdPXcuX2dldChpW2VdLHQpKTtyZXR1cm4gbn0saW5pdDpmdW5jdGlvbih0LGUsaSl7ImZ1bmN0aW9uIiE9dHlwZW9mIGkmJihpPWsubm9vcCk7dmFyIG4scztmb3IobiBpbiB0aGlzLm9wdGlvbnMpay5oYXNPd24odGhpcy5vcHRpb25zLG4pJiYocz10aGlzLm9wdGlvbnNbbl0sdy5fc2V0KHMscy5kZWZhdWx0VmFsdWUsZSksdy5fY3JlYXRlQWNjZXNzb3IocyxlLGkpKTt0aGlzLl9zZXRBbGwodCxlLCEwKX0sc2V0OmZ1bmN0aW9uKHQsZSxpKXtyZXR1cm4gdGhpcy5fc2V0KHQsZSxpKX0sc2V0QWxsOmZ1bmN0aW9uKHQsZSl7cmV0dXJuIHRoaXMuX3NldEFsbCh0LGUpfSxfc2V0OmZ1bmN0aW9uKHQsZSxpLG4pe3ZhciBzPXRoaXMub3B0aW9uc1t0XTtpZighcyl0aHJvdyBuZXcgRXJyb3IoIkludmFsaWQgb3B0aW9uOiAiK3QpO2lmKCFzLm1vZGlmaWFibGUmJiFuKXRocm93IG5ldyBFcnJvcigiT3B0aW9uIGNhbm5vdCBiZSBtb2RpZmllZDogIit0KTtyZXR1cm4gdy5fc2V0KHMsZSxpKX0sX3NldEFsbDpmdW5jdGlvbih0LGUsaSl7aWYoIXQpcmV0dXJuITE7dmFyIG4scz0hMTtmb3IobiBpbiB0KWsuaGFzT3duKHQsbikmJnRoaXMuX3NldChuLHRbbl0sZSxpKSYmKHM9ITApO3JldHVybiBzfX0se19jcmVhdGVBY2Nlc3NvcjpmdW5jdGlvbih0LGUsaSl7dmFyIG49e2dldDpmdW5jdGlvbigpe3JldHVybiB3Ll9nZXQodCxlKX19O3QubW9kaWZpYWJsZSYmKG4uc2V0PWZ1bmN0aW9uKG4pe3cuX3NldCh0LG4sZSkmJmkobix0KX0pLE9iamVjdC5kZWZpbmVQcm9wZXJ0eShlLHQubmFtZSxuKX0sX2dldDpmdW5jdGlvbih0LGUpe3JldHVybiBlWyJfIit0Lm5hbWVdfSxfc2V0OmZ1bmN0aW9uKHQsZSxpKXt2YXIgbj0iXyIrdC5uYW1lLHM9aVtuXSxyPXQudHJhbnNmb3JtKG51bGwhPWU/ZTp0LmRlZmF1bHRWYWx1ZSk7cmV0dXJuIGlbbl09cixyIT09c319KSxNPXcsYj1oLmV4dGVuZChmdW5jdGlvbigpe3RoaXMuX3NlcnZpY2VzPXt9fSx7Z2V0U2VydmljZTpmdW5jdGlvbih0KXt2YXIgZT10aGlzLl9zZXJ2aWNlc1t0XTtpZighZSl0aHJvdyBuZXcgRXJyb3IoIlNlcnZpY2UgaXMgbm90IGJlaW5nIG1hbmFnZWQgd2l0aCBuYW1lOiAiK3QpO3JldHVybiBlfSxzZXRTZXJ2aWNlOmZ1bmN0aW9uKHQsZSl7aWYodGhpcy5fc2VydmljZXNbdF0pdGhyb3cgbmV3IEVycm9yKCJTZXJ2aWNlIGlzIGFscmVhZHkgbWFuYWdlZCB3aXRoIG5hbWU6ICIrdCk7ZSYmKHRoaXMuX3NlcnZpY2VzW3RdPWUpfX0pLEI9bmV3IE0oW25ldyBnKCJiYWNrZ3JvdW5kIiwhMCwid2hpdGUiKSxuZXcgZygiYmFja2dyb3VuZEFscGhhIiwhMCwxLGsuYWJzKSxuZXcgZygiZWxlbWVudCIpLG5ldyBnKCJmb3JlZ3JvdW5kIiwhMCwiYmxhY2siKSxuZXcgZygiZm9yZWdyb3VuZEFscGhhIiwhMCwxLGsuYWJzKSxuZXcgZygibGV2ZWwiLCEwLCJMIixrLnRvVXBwZXJDYXNlKSxuZXcgZygibWltZSIsITAsImltYWdlL3BuZyIpLG5ldyBnKCJwYWRkaW5nIiwhMCxudWxsLGsuYWJzKSxuZXcgZygic2l6ZSIsITAsMTAwLGsuYWJzKSxuZXcgZygidmFsdWUiLCEwLCIiKV0pLHk9bmV3IGIsTz1oLmV4dGVuZChmdW5jdGlvbih0KXtCLmluaXQodCx0aGlzLHRoaXMudXBkYXRlLmJpbmQodGhpcykpO3ZhciBlPUIuZ2V0KCJlbGVtZW50Iix0aGlzKSxpPXkuZ2V0U2VydmljZSgiZWxlbWVudCIpLG49ZSYmaS5pc0NhbnZhcyhlKT9lOmkuY3JlYXRlQ2FudmFzKCkscz1lJiZpLmlzSW1hZ2UoZSk/ZTppLmNyZWF0ZUltYWdlKCk7dGhpcy5fY2FudmFzUmVuZGVyZXI9bmV3IGModGhpcyxuLCEwKSx0aGlzLl9pbWFnZVJlbmRlcmVyPW5ldyBtKHRoaXMscyxzPT09ZSksdGhpcy51cGRhdGUoKX0se2dldDpmdW5jdGlvbigpe3JldHVybiBCLmdldEFsbCh0aGlzKX0sc2V0OmZ1bmN0aW9uKHQpe0Iuc2V0QWxsKHQsdGhpcykmJnRoaXMudXBkYXRlKCl9LHRvRGF0YVVSTDpmdW5jdGlvbih0KXtyZXR1cm4gdGhpcy5jYW52YXMudG9EYXRhVVJMKHR8fHRoaXMubWltZSl9LHVwZGF0ZTpmdW5jdGlvbigpe3ZhciB0PW5ldyBwKHtsZXZlbDp0aGlzLmxldmVsLHZhbHVlOnRoaXMudmFsdWV9KTt0aGlzLl9jYW52YXNSZW5kZXJlci5yZW5kZXIodCksdGhpcy5faW1hZ2VSZW5kZXJlci5yZW5kZXIodCl9fSx7dXNlOmZ1bmN0aW9uKHQpe3kuc2V0U2VydmljZSh0LmdldE5hbWUoKSx0KX19KTtPYmplY3QuZGVmaW5lUHJvcGVydGllcyhPLnByb3RvdHlwZSx7Y2FudmFzOntnZXQ6ZnVuY3Rpb24oKXtyZXR1cm4gdGhpcy5fY2FudmFzUmVuZGVyZXIuZ2V0RWxlbWVudCgpfX0saW1hZ2U6e2dldDpmdW5jdGlvbigpe3JldHVybiB0aGlzLl9pbWFnZVJlbmRlcmVyLmdldEVsZW1lbnQoKX19fSk7dmFyIEE9TyxMPWguZXh0ZW5kKHtnZXROYW1lOmZ1bmN0aW9uKCl7fX0pLmV4dGVuZCh7Y3JlYXRlQ2FudmFzOmZ1bmN0aW9uKCl7fSxjcmVhdGVJbWFnZTpmdW5jdGlvbigpe30sZ2V0TmFtZTpmdW5jdGlvbigpe3JldHVybiJlbGVtZW50In0saXNDYW52YXM6ZnVuY3Rpb24odCl7fSxpc0ltYWdlOmZ1bmN0aW9uKHQpe319KS5leHRlbmQoe2NyZWF0ZUNhbnZhczpmdW5jdGlvbigpe3JldHVybiBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJjYW52YXMiKX0sY3JlYXRlSW1hZ2U6ZnVuY3Rpb24oKXtyZXR1cm4gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiaW1nIil9LGlzQ2FudmFzOmZ1bmN0aW9uKHQpe3JldHVybiB0IGluc3RhbmNlb2YgSFRNTENhbnZhc0VsZW1lbnR9LGlzSW1hZ2U6ZnVuY3Rpb24odCl7cmV0dXJuIHQgaW5zdGFuY2VvZiBIVE1MSW1hZ2VFbGVtZW50fX0pO3JldHVybiBBLnVzZShuZXcgTCksQX0pOwoKLy8jIHNvdXJjZU1hcHBpbmdVUkw9cXJpb3VzLm1pbi5qcy5tYXA="></script>
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toastEl=$("#toast"); let toastT;
+function toast(m){toastEl.textContent=m;toastEl.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove("on"),2600)}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg||"已复制")}
+  catch(e){const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");toast(msg||"已复制")}catch(_){toast("复制失败，请长按手动复制")}ta.remove()}
+}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+const normDigits=s=>String(s||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+const squash=s=>normDigits(s).replace(/[\s　]/g,"");
+const charCount=s=>String(s||"").replace(/\s/g,"").length;
+
+/* ================= ZIP 读写（浏览器原生 deflate，不依赖库） ================= */
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+async function inflateRaw(u8){const ds=new DecompressionStream("deflate-raw");
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer())}
+async function deflateRaw(u8){const cs=new CompressionStream("deflate-raw");
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
+
+async function readZip(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf);
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0) throw new Error("不是有效的 ZIP / docx 文件");
+  const count=dv.getUint16(eocd+10,true); let off=dv.getUint32(eocd+16,true);
+  const dec=new TextDecoder("utf-8"), files=new Map();
+  for(let n=0;n<count;n++){
+    if(dv.getUint32(off,true)!==0x02014b50) break;
+    const method=dv.getUint16(off+10,true), csize=dv.getUint32(off+20,true);
+    const nlen=dv.getUint16(off+28,true), elen=dv.getUint16(off+30,true), clen=dv.getUint16(off+32,true);
+    const lho=dv.getUint32(off+42,true);
+    const name=dec.decode(u8.subarray(off+46,off+46+nlen));
+    off+=46+nlen+elen+clen;
+    if(name.endsWith("/")) continue;
+    const lnlen=dv.getUint16(lho+26,true), lelen=dv.getUint16(lho+28,true);
+    const start=lho+30+lnlen+lelen, raw=u8.subarray(start,start+csize);
+    let data;
+    if(method===0) data=new Uint8Array(raw);
+    else if(method===8) data=await inflateRaw(raw);
+    else throw new Error("ZIP 用了不支持的压缩方式（"+method+"）");
+    files.set(name,data);
+  }
+  return files;
+}
+async function writeZip(files){ // Map<string,Uint8Array> -> Blob
+  const enc=new TextEncoder(), chunks=[], central=[]; let offset=0;
+  const now=new Date(), dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()/2)&31);
+  const dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  for(const [name,data] of files){
+    const nameB=enc.encode(name), comp=data.length?await deflateRaw(data):new Uint8Array(0);
+    const useStore=comp.length>=data.length&&data.length>0, body=useStore?data:comp, method=useStore?0:8, crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,method,true);
+    lh.setUint16(10,dosTime,true);lh.setUint16(12,dosDate,true);lh.setUint32(14,crc,true);
+    lh.setUint32(18,body.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,nameB.length,true);
+    chunks.push(new Uint8Array(lh.buffer),nameB,body);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,method,true);ch.setUint16(12,dosTime,true);ch.setUint16(14,dosDate,true);ch.setUint32(16,crc,true);
+    ch.setUint32(20,body.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nameB.length,true);
+    ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),nameB);
+    offset+=30+nameB.length+body.length;
+  }
+  const csize=central.reduce((a,c)=>a+c.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.size,true);end.setUint16(10,files.size,true);
+  end.setUint32(12,csize,true);end.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+
+/* ================= docx 解析 ================= */
+const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const wEls=(el,tag)=>[...el.getElementsByTagNameNS(W,tag)];
+function wAncestor(el,tag){let n=el.parentNode;while(n&&n.nodeType===1){if(n.localName===tag)return n;n=n.parentNode}return null}
+const cellText=tc=>wEls(tc,"t").map(t=>t.textContent).join("");
+function setCellText(tc,value){
+  const ts=wEls(tc,"t");
+  if(ts.length){ts[0].textContent=value;ts[0].setAttribute("xml:space","preserve");
+    for(let i=1;i<ts.length;i++)ts[i].textContent="";return}
+  const doc=tc.ownerDocument;
+  let p=wEls(tc,"p")[0];
+  if(!p){p=doc.createElementNS(W,"w:p");tc.appendChild(p)}
+  const r=doc.createElementNS(W,"w:r"), t=doc.createElementNS(W,"w:t");
+  t.textContent=value;t.setAttribute("xml:space","preserve");r.appendChild(t);p.appendChild(r);
+}
+
+const ALIASES={
+  name:["姓名","学生姓名","申请人","申请人姓名","申报人"],
+  gender:["性别"],
+  nation:["民族"],
+  politics:["政治面貌","政治面貌及职务","党团情况"],
+  birth:["出生年月","出生日期","出生年月日","生日"],
+  studentId:["学号","学生证号","学籍号"],
+  idCard:["身份证号","身份证号码","身份证","证件号码","居民身份证号"],
+  phone:["联系电话","手机号","手机号码","电话","本人电话","联系方式","手机"],
+  className:["班级","所在班级","行政班级","班级名称"],
+  college:["学院","所在学院","院系","系部","二级学院","培养单位"],
+  major:["专业","所学专业","专业名称"],
+  reason:["申请理由","申请原因","个人事迹","主要事迹","事迹材料","个人自述","自述","申请陈述","先进事迹"],
+  family:["家庭情况","家庭经济情况","家庭状况","家庭经济状况"],
+  date:["申请日期","填写日期","日期","填表日期","申报日期"],
+  email:["邮箱","电子邮箱","E-mail","邮箱地址"],
+  awards:["曾获奖项","获奖情况","所获荣誉","荣誉奖励","获奖经历"],
+  native:["籍贯"], address:["家庭住址","家庭地址","现住址","通讯地址"],
+  bank:["银行卡号","银行账号","卡号"]
+};
+const LABEL_TO_KEY={};
+for(const [k,list] of Object.entries(ALIASES)) for(const a of list) LABEL_TO_KEY[a.replace(/[\s：:*＊]/g,"").toLowerCase()]=k;
+const FIELD_NAMES={name:"姓名",gender:"性别",nation:"民族",politics:"政治面貌",birth:"出生年月",studentId:"学号",
+  idCard:"身份证号",phone:"联系电话",className:"班级",college:"学院",major:"专业",reason:"申请理由",family:"家庭情况",
+  date:"申请日期",email:"邮箱",awards:"曾获奖项",native:"籍贯",address:"家庭住址",bank:"银行卡号"};
+
+function extractDoc(xmlDoc){
+  const tables=[];
+  wEls(xmlDoc,"tbl").forEach((tbl,ti)=>{
+    const rows=[];
+    [...tbl.children].filter(e=>e.localName==="tr").forEach((tr,ri)=>{
+      const cells=[];
+      [...tr.children].filter(e=>e.localName==="tc").forEach((tc,ci)=>{
+        const gs=tc.getElementsByTagNameNS(W,"gridSpan")[0];
+        cells.push({el:tc,text:cellText(tc).trim(),t:ti,r:ri,c:ci,
+          span:gs?parseInt(gs.getAttributeNS(W,"val")||"1",10)||1:1,
+          ref:"表"+(ti+1)+" · 第"+(ri+1)+"行第"+(ci+1)+"格", id:"c"+ti+"-"+ri+"-"+ci});
+      });
+      rows.push(cells);
+    });
+    tables.push(rows);
+  });
+  const fields={};
+  tables.forEach(rows=>rows.forEach((row,ri)=>row.forEach((cell,ci)=>{
+    const key=LABEL_TO_KEY[cell.text.replace(/[\s：:*＊]/g,"").toLowerCase()];
+    if(!key||fields[key]) return;
+    cell.isLabel=true;
+    let value=row[ci+1];
+    const nextIsLabel=value&&LABEL_TO_KEY[value.text.replace(/[\s：:*＊]/g,"").toLowerCase()];
+    if(!value||nextIsLabel||(!value.text&&rows[ri+1]&&rows[ri+1].length===1&&row.length<=2)){
+      const below=rows[ri+1];
+      if(below&&below.length===1&&!LABEL_TO_KEY[below[0].text.replace(/[\s：:*＊]/g,"").toLowerCase()]) value=below[0];
+      else if(nextIsLabel||!value) return;
+    }
+    fields[key]={key,label:cell.text.replace(/[\s：:*＊]/g,"")||FIELD_NAMES[key],cell:value,labelCell:cell,value:value.text};
+  })));
+  // 标题：表格外的第一段像标题的文字
+  const paras=wEls(xmlDoc,"p").filter(p=>!wAncestor(p,"tc")&&!wEls(p,"tbl").length)
+    .map(p=>wEls(p,"t").map(t=>t.textContent).join("").trim()).filter(Boolean);
+  const title=paras.find(p=>p.length>=4&&p.length<=40)||paras[0]||"";
+  return {tables,fields,title,paras};
+}
+async function parseDocx(buf,filename){
+  const files=await readZip(buf);
+  const docXml=files.get("word/document.xml");
+  if(!docXml) throw new Error("解开后没有 word/document.xml，这不是真的 .docx（可能改过后缀名）");
+  const dec=new TextDecoder("utf-8");
+  const xmlDoc=new DOMParser().parseFromString(dec.decode(docXml),"application/xml");
+  if(xmlDoc.getElementsByTagName("parsererror").length) throw new Error("文档 XML 损坏，Word 大概率也打不开");
+  const hidden={comments:0,ins:wEls(xmlDoc,"ins").length,del:wEls(xmlDoc,"del").length};
+  if(files.has("word/comments.xml")){
+    const c=new DOMParser().parseFromString(dec.decode(files.get("word/comments.xml")),"application/xml");
+    hidden.comments=wEls(c,"comment").length;
+  }
+  const d={files,xmlDoc,filename,hidden};
+  Object.assign(d,extractDoc(xmlDoc));
+  return d;
+}
+function refreshDoc(d){Object.assign(d,extractDoc(d.xmlDoc));
+  d.hidden.ins=wEls(d.xmlDoc,"ins").length;d.hidden.del=wEls(d.xmlDoc,"del").length;
+  if(!d.files.has("word/comments.xml"))d.hidden.comments=0;return d}
+async function docxBlob(d){
+  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(d.xmlDoc);
+  d.files.set("word/document.xml",new TextEncoder().encode(xml));
+  const b=await writeZip(d.files);
+  return new Blob([b],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+function stripHidden(d){
+  // 接受修订：展开 w:ins，删掉 w:del；去掉批注引用和批注文件本身
+  wEls(d.xmlDoc,"ins").forEach(el=>{while(el.firstChild)el.parentNode.insertBefore(el.firstChild,el);el.remove()});
+  wEls(d.xmlDoc,"del").forEach(el=>el.remove());
+  ["commentRangeStart","commentRangeEnd","commentReference"].forEach(t=>wEls(d.xmlDoc,t).forEach(el=>{
+    const r=wAncestor(el,"r"); if(t==="commentReference"&&r&&!wEls(r,"t").length)r.remove(); else el.remove()}));
+  d.files.delete("word/comments.xml");
+  const dec=new TextDecoder(), enc=new TextEncoder();
+  for(const path of ["[Content_Types].xml","word/_rels/document.xml.rels"]){
+    if(!d.files.has(path))continue;
+    let s=dec.decode(d.files.get(path));
+    s=s.replace(/<Override[^>]*comments\.xml[^>]*\/>/g,"").replace(/<Relationship[^>]*comments[^>]*\/>/g,"");
+    d.files.set(path,enc.encode(s));
+  }
+}
+
+/* ================= 规则引擎 ================= */
+const DEFAULT_RULES={org:"",table:"",college:"",filename:"id-name-table",date:"Y年M月",idlen:0,minreason:100,deadline:"",politics:true,hidden:true};
+let RULES={...DEFAULT_RULES}, RULE_LOCKED=false;
+
+const NATIONS=["汉","蒙古","回","藏","维吾尔","苗","彝","壮","布依","朝鲜","满","侗","瑶","白","土家","哈尼","哈萨克","傣","黎","傈僳","佤","畲","高山","拉祜","水","东乡","纳西","景颇","柯尔克孜","土","达斡尔","仫佬","羌","布朗","撒拉","毛南","仡佬","锡伯","阿昌","普米","塔吉克","怒","乌孜别克","俄罗斯","鄂温克","德昂","保安","裕固","京","塔塔尔","独龙","鄂伦春","赫哲","门巴","珞巴","基诺"];
+const POLITICS_MAP={"团员":"共青团员","共青团":"共青团员","共产主义青年团员":"共青团员","党员":"中共党员","共产党员":"中共党员",
+  "中共":"中共党员","预备党员":"中共预备党员","中共预备":"中共预备党员","积极分子":"共青团员","入党积极分子":"共青团员",
+  "无党派":"无党派人士","无":"群众","普通群众":"群众","群众":"群众","共青团员":"共青团员","中共党员":"中共党员",
+  "中共预备党员":"中共预备党员","无党派人士":"无党派人士","民革党员":"民革党员","民盟盟员":"民盟盟员","民建会员":"民建会员",
+  "民进会员":"民进会员","农工党党员":"农工党党员","致公党党员":"致公党党员","九三学社社员":"九三学社社员","台盟盟员":"台盟盟员"};
+
+function parseDate(s){
+  s=normDigits(String(s||"")).trim();
+  let m=s.match(/(\d{4})\s*[年\/\-.]\s*(\d{1,2})(?:\s*[月\/\-.]\s*(\d{1,2}))?/);
+  if(!m){const d=s.replace(/\D/g,"");
+    if(/^\d{8}$/.test(d))m=[d,d.slice(0,4),d.slice(4,6),d.slice(6,8)];
+    else if(/^\d{6}$/.test(d))m=[d,d.slice(0,4),d.slice(4,6),undefined];}
+  if(!m)return null;
+  const y=+m[1],mo=+m[2],da=m[3]?+m[3]:null;
+  if(y<1950||y>2100||mo<1||mo>12||(da&&(da<1||da>31)))return null;
+  return {y,m:mo,d:da};
+}
+const pad=n=>String(n).padStart(2,"0");
+function fmtYearMonth(d,style){
+  if(style==="Y.M")return d.y+"."+pad(d.m);
+  if(style==="Y-M")return d.y+"-"+pad(d.m);
+  if(style==="Y/M")return d.y+"/"+pad(d.m);
+  return d.y+"年"+pad(d.m)+"月";
+}
+function fmtFullDate(d,style){
+  if(!d.d)return fmtYearMonth(d,style);
+  if(style==="Y.M")return d.y+"."+pad(d.m)+"."+pad(d.d);
+  if(style==="Y-M")return d.y+"-"+pad(d.m)+"-"+pad(d.d);
+  if(style==="Y/M")return d.y+"/"+pad(d.m)+"/"+pad(d.d);
+  return d.y+"年"+pad(d.m)+"月"+pad(d.d)+"日";
+}
+function idChecksumOk(id){
+  const w=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], map="10X98765432";
+  let sum=0; for(let i=0;i<17;i++)sum+=(+id[i])*w[i];
+  return map[sum%11]===id[17].toUpperCase();
+}
+function expectedFilename(d,rules){
+  const f=d.fields, name=f.name?squash(f.name.value):"", id=f.studentId?squash(f.studentId.value):"";
+  const cls=f.className?squash(f.className.value):"";
+  const table=(rules.table||d.title||"申请表").replace(/[\s　]/g,"").replace(/[\\\/:*?"<>|]/g,"");
+  if(rules.filename==="none")return null;
+  if(!name||!id)return null;
+  const map={"id-name-table":[id,name,table],"name-id-table":[name,id,table],"id-name":[id,name],
+    "class-id-name":cls?[cls,id,name]:[id,name]};
+  return (map[rules.filename]||map["id-name-table"]).join("-")+".docx";
+}
+const REQUIRED=["name","gender","nation","politics","birth","studentId","idCard","phone","className","college","reason"];
+
+function checkDoc(d,rules,profile){
+  const issues=[]; const f=d.fields;
+  const add=(level,field,msg,deduct,opt={})=>issues.push({level,field,msg,deduct,
+    label:opt.label||(f[field]?f[field].label:FIELD_NAMES[field]||field),
+    cell:opt.cell!==undefined?opt.cell:(f[field]?f[field].cell:null),
+    current:opt.current??(f[field]?f[field].value:""), fixed:opt.fixed??null, type:opt.type||"cell"});
+  const has=k=>issues.some(i=>i.field===k);
+
+  // 文件名
+  const exp=expectedFilename(d,rules);
+  if(exp&&d.filename!==exp)
+    add("must","filename","文件名跟要求的格式对不上，班委收齐后没法按学号排序，还容易跟别人重名被覆盖。",5,
+      {label:"文件名",cell:null,current:d.filename,fixed:exp,type:"filename"});
+
+  // 必填为空
+  for(const k of REQUIRED){
+    if(f[k]&&!f[k].value){
+      const fromProfile=profile&&profile[k];
+      add("must",k,fromProfile?"必填项空着。档案卡里有这一项，修复时会直接补进去。":"必填项空着，交上去多半会被退回来补。",6,
+        {fixed:fromProfile||null,current:"（空）"});
+    }
+  }
+  const v=k=>f[k]?f[k].value:"";
+
+  // 姓名中间的空格
+  if(v("name")&&/[\s　]/.test(v("name"))&&squash(v("name")))
+    add("suggest","name","姓名中间有空格（多半是排版时为了对齐打的），导入学工系统时经常匹配不上人。",2,{fixed:squash(v("name"))});
+  // 性别
+  if(v("gender")&&!["男","女"].includes(squash(v("gender")))){
+    const g=squash(v("gender")), fix=/^男/.test(g)?"男":/^女/.test(g)?"女":null;
+    add(fix?"suggest":"must","gender",fix?"性别写「男」或「女」一个字就行，不用写全称。":"性别这一格认不出来，应该只填「男」或「女」。",fix?2:5,{fixed:fix});
+  }
+  // 民族
+  if(v("nation")){
+    const n=squash(v("nation"));
+    if(NATIONS.includes(n)) add("must","nation","民族要带上「族」字写全称，这是奖助学金表退回率最高的一项。",5,{fixed:n+"族"});
+    else if(/族族$/.test(n)) add("must","nation","「族」字写了两遍。",4,{fixed:n.slice(0,-1)});
+    else if(!/族$/.test(n)&&n!=="其他") add("suggest","nation","这一格不像标准民族全称，对一下户口本上的写法。",3,{});
+  }
+  // 政治面貌
+  if(v("politics")&&rules.politics){
+    const p=squash(v("politics")), std=POLITICS_MAP[p];
+    if(std&&std!==p){
+      const extra=/积极分子/.test(p)?"「入党积极分子」不是政治面貌的法定选项，按现在的身份填。":"";
+      add("must","politics","政治面貌要写法定的全称，简称在系统下拉框里选不到。"+extra,5,{fixed:std});
+    }else if(!std) add("suggest","politics","不在法定全称里（中共党员 / 中共预备党员 / 共青团员 / 群众 / 无党派人士等），确认一下。",3,{});
+  }
+  // 出生年月
+  let birth=null;
+  if(v("birth")){
+    birth=parseDate(v("birth"));
+    if(!birth) add("must","birth","出生年月认不出来，按 "+fmtYearMonth({y:2007,m:3},rules.date)+" 这样的格式重填。",6,{});
+    else{const want=fmtYearMonth(birth,rules.date);
+      if(v("birth")!==want) add("must","birth","日期格式不统一"+(/[\/]/.test(v("birth"))?"（斜杠日期最容易被系统读反月和日）":"")+"，全表按一个格式来。",5,{fixed:want});}
+  }
+  // 申请日期
+  if(v("date")){
+    const dt=parseDate(v("date"));
+    if(!dt) add("suggest","date","日期认不出来，检查一下是不是打错了。",3,{});
+    else{const want=fmtFullDate(dt,rules.date);
+      if(v("date")!==want) add("suggest","date","跟全表的日期格式不统一。",4,{fixed:want});}
+  }
+  // 学号
+  if(v("studentId")){
+    const raw=v("studentId"), clean=squash(raw);
+    if(!/^\d+$/.test(clean)) add("must","studentId","学号应该是纯数字，现在里面混了别的字符。",6,{fixed:/^\d+$/.test(clean.replace(/\D/g,""))&&clean.replace(/\D/g,"").length>=4?clean.replace(/\D/g,""):null});
+    else if(rules.idlen&&clean.length!==+rules.idlen)
+      add("must","studentId","这套标准要求学号 "+rules.idlen+" 位，现在是 "+clean.length+" 位，看看是不是少打或多打了一位。",6,{fixed:clean!==raw?clean:null});
+    else if(clean!==raw)
+      add("must","studentId",/[０-９]/.test(raw)?"学号是全角数字，看着一样，系统比对时会当成另一串字符。":"学号里有空格，复制粘贴带进来的吧。",4,{fixed:clean});
+  }
+  // 身份证号
+  if(v("idCard")){
+    const raw=v("idCard"), clean=squash(raw).toUpperCase();
+    if(/^\d{17}[\dX]$/.test(clean)){
+      if(!idChecksumOk(clean)) add("must","idCard","18 位是有了，但最后一位校验码对不上——中间多半有一位打错了。拿身份证对一遍再填，别猜。",8,{});
+      else if(clean!==raw) add("suggest","idCard","校验码是对的，只是里面有空格或小写 x，导入系统前最好清干净。",3,{fixed:clean});
+      // 跟出生年月 / 性别交叉对
+      if(idChecksumOk(clean)){
+        const by=+clean.slice(6,10), bm=+clean.slice(10,12);
+        if(birth&&(birth.y!==by||birth.m!==bm)&&!has("birthX"))
+          add("must","birth","出生年月跟身份证号里的 "+by+"年"+pad(bm)+"月 对不上，两个里有一个填错了。",6,{fixed:fmtYearMonth({y:by,m:bm},rules.date)});
+        const gById=(+clean[16])%2===1?"男":"女";
+        if(["男","女"].includes(squash(v("gender")))&&squash(v("gender"))!==gById)
+          add("must","gender","性别跟身份证号第 17 位对不上（身份证显示"+gById+"）。",6,{fixed:gById});
+      }
+    }else if(/^\d{15}$/.test(clean)) add("must","idCard","这是 15 位的老身份证号，现在都要 18 位的。",8,{});
+    else add("must","idCard","身份证号应该是 18 位（最后一位可以是 X），现在是 "+clean.length+" 位。",8,{});
+  }
+  // 手机号
+  if(v("phone")){
+    const raw=v("phone"), clean=squash(raw).replace(/^\+?86/,"").replace(/[-—]/g,"");
+    if(/^1[3-9]\d{9}$/.test(clean)){ if(clean!==raw) add("suggest","phone","号码本身没问题，去掉连字符和空格，学工系统发短信时才认。",3,{fixed:clean}); }
+    else add("must","phone","手机号应该是 11 位、1 开头，现在这串是 "+clean.replace(/\D/g,"").length+" 位数字。",6,{});
+  }
+  // 邮箱
+  if(v("email")&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(squash(v("email"))))
+    add("suggest","email","邮箱格式看着不对，通知发不到就麻烦了。",3,{});
+  // 学院标准名称
+  if(rules.college&&v("college")&&squash(v("college"))!==squash(rules.college))
+    add("must","college","这套标准里学院全称是「"+rules.college+"」，表里写的不一样（简称、旧名字都算）。",5,{fixed:rules.college});
+  // 申请理由字数 + 半角标点
+  if(v("reason")){
+    const n=charCount(v("reason"));
+    if(rules.minreason&&n<+rules.minreason)
+      add("must","reason","现在 "+n+" 字，要求至少 "+rules.minreason+" 字，还差 "+(rules.minreason-n)+" 字。这个没法自动帮你编，得自己补——补在下面的框里，修复时会一起写回去。",8,{type:"long"});
+    else if(/[,.;:]/.test(v("reason").replace(/\d[.,]\d/g,"")))
+      add("suggest","reason","正文里混了半角标点（, . ;），中文表里换成全角看着整齐些。",2,
+        {fixed:v("reason").replace(/,/g,"，").replace(/;/g,"；").replace(/:/g,"：").replace(/\.(?=\D|$)/g,"。")});
+  }
+  // 隐形内容
+  if(rules.hidden&&(d.hidden.comments||d.hidden.ins||d.hidden.del)){
+    const parts=[];
+    if(d.hidden.comments)parts.push(d.hidden.comments+" 条批注");
+    if(d.hidden.ins||d.hidden.del)parts.push((d.hidden.ins+d.hidden.del)+" 处修订痕迹");
+    add("suggest","hidden","文件里藏着"+parts.join("、")+"。自己看不见，老师那边打开可能全显示出来——「这段再编一编」这种批注最好别交上去。修复时会接受修订并清掉批注。",3,
+      {label:"隐形内容",cell:null,current:parts.join("、"),fixed:"全部清除",type:"hidden"});
+  }
+  // 档案卡比对
+  if(profile) for(const k of ["name","studentId","className","college","major","phone"]){
+    if(!profile[k]||!v(k)||has(k)) continue;
+    const a=squash(v(k)).replace(/[-—]/g,""), b=squash(profile[k]).replace(/[-—]/g,"");
+    if(a!==b) add("suggest",k,"跟档案卡里的「"+profile[k]+"」对不上。换了班级或号码的话记得也更新档案卡。",3,{fixed:profile[k]});
+  }
+  const score=Math.max(0,100-issues.reduce((a,i)=>a+i.deduct,0));
+  return {issues,score};
+}
+function applyFixes(d,issues,manual){
+  const log=[];
+  for(const i of issues){
+    let value=i.fixed;
+    if(manual&&manual[i.field+"|"+i.label]!==undefined&&manual[i.field+"|"+i.label]!=="") value=manual[i.field+"|"+i.label];
+    if(i.type==="filename"&&value){log.push("文件名 → "+value);d.filename=value;continue}
+    if(i.type==="hidden"){stripHidden(d);log.push("清掉了批注和修订痕迹");continue}
+    if(i.cell&&value!==null&&value!==undefined&&value!==i.current){
+      setCellText(i.cell.el,value);
+      log.push(i.label+"："+(i.type==="long"?"已写入你补的正文（"+charCount(value)+" 字）":("「"+String(i.current).slice(0,22)+"」→「"+String(value).slice(0,22)+"」")));
+    }
+  }
+  refreshDoc(d); return log;
+}
+
+/* ================= 示例表生成（真的 .docx，走同一条解析管线） ================= */
+function makeId(area,birth8,seq){
+  const s=area+birth8+seq, w=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], map="10X98765432";
+  let sum=0;for(let i=0;i<17;i++)sum+=(+s[i])*w[i];return s+map[sum%11];
+}
+async function buildDocx(title,subtitle,rows){
+  const x=s=>esc(s);
+  const run=(t,bold,sz)=>'<w:r><w:rPr><w:rFonts w:ascii="SimSun" w:eastAsia="SimSun"/>'+(bold?"<w:b/>":"")+
+    '<w:sz w:val="'+(sz||24)+'"/></w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r>';
+  const cell=c=>{
+    const [text,opt]=Array.isArray(c)?c:[c,{}];
+    return '<w:tc><w:tcPr>'+(opt.span?'<w:gridSpan w:val="'+opt.span+'"/>':"")+
+      '<w:vAlign w:val="center"/>'+(opt.label?'<w:shd w:val="clear" w:fill="F1F4F7"/>':"")+'</w:tcPr>'+
+      '<w:p>'+(opt.label?'<w:pPr><w:jc w:val="center"/></w:pPr>':"")+(text?run(text,opt.label):"")+'</w:p></w:tc>';
+  };
+  const document='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+  '<w:document xmlns:w="'+W+'"><w:body>'+
+  '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr>'+run(title,true,36)+'</w:p>'+
+  (subtitle?'<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="200"/></w:pPr>'+run(subtitle,false,22)+'</w:p>':"")+
+  '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'+
+  ["top","left","bottom","right","insideH","insideV"].map(b=>'<w:'+b+' w:val="single" w:sz="6" w:color="5B6A77"/>').join("")+
+  '</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr>'+
+  '<w:tblGrid><w:gridCol w:w="1500"/><w:gridCol w:w="2900"/><w:gridCol w:w="1500"/><w:gridCol w:w="2900"/></w:tblGrid>'+
+  rows.map(r=>"<w:tr>"+r.map(cell).join("")+"</w:tr>").join("")+
+  '</w:tbl><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:bottom="1440" w:left="1300" w:right="1300"/></w:sectPr>'+
+  '</w:body></w:document>';
+  const enc=new TextEncoder();
+  const files=new Map([
+    ["[Content_Types].xml",enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')],
+    ["_rels/.rels",enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')],
+    ["word/document.xml",enc.encode(document)]
+  ]);
+  return await (await writeZip(files)).arrayBuffer();
+}
+const L=t=>[t,{label:true}];
+function formRows(a){
+  return [
+    [L("姓名"),a.name,L("性别"),a.gender],
+    [L("民族"),a.nation,L("政治面貌"),a.politics],
+    [L("出生年月"),a.birth,L("学号"),a.studentId],
+    [L("身份证号"),[a.idCard,{span:3}]],
+    [L("学院"),a.college,L("班级"),a.className],
+    [L("专业"),a.major,L("联系电话"),a.phone],
+    [L("申请理由"),[a.reason,{span:3}]],
+    [L("申请日期"),a.date,L("邮箱"),a.email||""]
+  ];
+}
+const REASON_GOOD="自入学以来，我始终把学习放在第一位，上一学年综合成绩排名专业前百分之四，高等数学、机械制图等核心课程均在九十分以上。课余时间我担任班级班长，负责组织活动、协助老师、服务同学，先后牵头完成了迎新、学风建设月和职业技能竞赛的班级选拔工作。在竞赛方面，我参加了高教杯全国大学生先进成图技术大赛并进入机械类国赛，校内 CAD 大赛获得三等奖。生活上我勤俭自律，利用周末在校内勤工助学，减轻家庭负担。如果能获得这项荣誉，我会把它当作新的起点，继续在专业技能和班级工作上踏实投入，也愿意把自己的学习方法分享给身边的同学，带动班级一起进步。";
+const REASON_COPY="尊敬的老师，我怀着无比激动的心情写下这份申请。在过去的一年里，我刻苦学习、团结同学、尊敬师长，思想上积极要求进步，学习上从不迟到早退，生活上勤俭节约。我深知成绩只代表过去，未来我会更加努力，不辜负老师和学校的期望，用实际行动回报学校对我的培养，争取成为一名对社会有用的人。希望老师能够批准我的申请，我一定会再接再厉、更上一层楼。";
+async function demoStudentDocx(){
+  const id=makeId("340702","20070320","123");
+  const rows=formRows({name:"李 晓明",gender:"男",nation:"汉",politics:"团员",birth:"2007/3/20",
+    studentId:"２３３２５２１５",idCard:id.slice(0,6)+" "+id.slice(6,14)+" "+id.slice(14),
+    college:"航空装备学院",className:"",major:"机电一体化技术",phone:"138-1234-5678",
+    reason:REASON_GOOD,date:"2026.12.5",email:"lixiaoming@qq.com"});
+  return buildDocx("国家奖学金申请表","（2026—2027 学年 · 示例表，人名与号码均为虚构）",rows);
+}
+async function demoBatchFiles(){
+  const mk=(a,title)=>buildDocx(title||"国家奖学金申请表","（2026—2027 学年 · 示例）",formRows(a));
+  const base={college:"航空装备学院",className:"机电252班",major:"机电一体化技术",date:"2026年12月05日",email:""};
+  const people=[
+    {...base,name:"李晓明",gender:"男",nation:"汉族",politics:"共青团员",birth:"2007年03月",studentId:"23325215",
+      idCard:makeId("340702","20070320","123"),phone:"13812345678",reason:REASON_GOOD},
+    {...base,name:"王小雨",gender:"女",nation:"汉",politics:"团员",birth:"2007/5/12",studentId:"23325216",
+      idCard:makeId("340702","20070512","122"),phone:"13955667788",reason:"这一学年我把大部分时间放在了专业课和志愿服务上。成绩方面综合排名班级第六，英语过了四级，普通话二甲。志愿服务累计八十六小时，主要在校图书馆和迎新接待站，迎新那两天我负责机电专业的报到引导，带了四十多名新生办完手续。班级里我担任学习委员，每周整理各科作业截止时间发到班群，考前组织了三次高数答疑。申请这项奖学金，是想给自己这一年的投入一个交代，也想减轻家里供我和弟弟两个人读书的压力。"},
+    {...base,name:"张子涵",gender:"男",nation:"汉族",politics:"群众",birth:"2006年01月",studentId:"23325217",
+      idCard:makeId("340702","20060101","135"),phone:"137-8899-0011",reason:REASON_COPY},
+    {...base,name:"刘一诺",gender:"女",nation:"回族",politics:"共青团员",birth:"2007年08月",studentId:"23325218",
+      idCard:makeId("340702","20070808","324"),phone:"13612349876",reason:REASON_COPY},
+    {...base,name:"陈思远",gender:"男",nation:"汉族",politics:"党员",birth:"2006年12月",studentId:"23325219",
+      idCard:makeId("340702","20061225","417"),phone:"1356677889",college:"智能制造学院",className:"机电251班",
+      reason:"我在技能竞赛上投入最多：上学期跟队友做智慧社区智能车辆仿真，负责 ROS 导航和车牌识别那一块，项目拿了校级二等奖。学习上综合排名班级第九，PLC 和单片机两门课都是优秀。我也参加了学院的宣传培训，负责海报设计。申请奖学金除了肯定自己，更实际的是想攒一台能跑仿真的电脑，家里条件一般，我一直在校内打印店勤工助学。之后我打算继续打磨机电一体化方向的技能，争取在省赛里拿个名次。"}
+  ];
+  const files=new Map();
+  for(const p of people){
+    const fname=p.name==="王小雨"?"奖学金表-小雨.docx":p.studentId+"-"+p.name+"-国家奖学金申请表.docx";
+    files.set(fname,new Uint8Array(await mk(p)));
+  }
+  // 王小雨交了两遍 + Word 锁文件 + 改后缀的假文档 + 说明 txt
+  files.set("23325216-王小雨-国家奖学金申请表(1).docx",new Uint8Array(await mk(people[1])));
+  files.set("~$3325215-李晓明-国家奖学金申请表.docx",new TextEncoder().encode("\x00\x01lock"));
+  files.set("赵天宇的表.docx",new TextEncoder().encode("这其实是个 txt，改了后缀名。"));
+  files.set("说明.txt",new TextEncoder().encode("班委收齐后打包的示例"));
+  return {zip:await (await writeZip(files)).arrayBuffer(),
+    roster:"23325215 李晓明\n23325216 王小雨\n23325217 张子涵\n23325218 刘一诺\n23325219 陈思远\n23325220 赵天宇"};
+}
+
+/* ================= 通用 UI ================= */
+$$(".tabs button").forEach(b=>b.onclick=()=>{
+  $$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
+  $$("section.view").forEach(v=>v.classList.toggle("on",v.id==="view-"+b.dataset.view));
+  window.scrollTo({top:0});
+});
+$("#themeBtn").onclick=()=>{const h=document.documentElement;
+  h.dataset.theme=h.dataset.theme==="dark"?"light":"dark"};
+function wireDrop(el,input,onFiles){
+  el.addEventListener("click",e=>{if(e.target.closest("button")&&e.target.closest("button").dataset.nopick)return; if(!e.target.closest("button"))input.click()});
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click()}});
+  ["dragenter","dragover"].forEach(t=>el.addEventListener(t,e=>{e.preventDefault();el.classList.add("over")}));
+  ["dragleave","drop"].forEach(t=>el.addEventListener(t,e=>{e.preventDefault();el.classList.remove("over")}));
+  el.addEventListener("drop",e=>{const f=[...e.dataTransfer.files];if(f.length)onFiles(f)});
+  input.addEventListener("change",()=>{if(input.files.length)onFiles([...input.files]);input.value=""});
+}
+function showErr(el,m){el.textContent=m;el.classList.toggle("on",!!m)}
+
+const RULE_DESCS=[
+  ["文件名","按「学号-姓名-表名.docx」，重名覆盖和找不到人大多出在这"],
+  ["民族","「汉」要写「汉族」，五十六个民族的全称都认得"],
+  ["政治面貌","团员→共青团员、党员→中共党员，只认法定的全称"],
+  ["日期格式","斜杠、点、横杠混着写不行，全表统一成一个格式"],
+  ["学号 / 手机号","纯数字、位数、全角数字和空格这些看不见的毛病"],
+  ["身份证号","18 位加校验码，还跟出生年月、性别交叉对一遍"],
+  ["必填与字数","空着的必填项、申请理由差多少字，明说"],
+  ["隐形内容","批注和修订痕迹——你看不见，老师那边可能全显示"]
+];
+$("#ruleList").innerHTML=RULE_DESCS.map((r,i)=>'<li><span class="n">'+String(i+1).padStart(2,"0")+'</span><span><b>'+r[0]+'</b>　'+r[1]+'</span></li>').join("");
+
+function rulesSummary(r){
+  const fn={"id-name-table":"学号-姓名-表名","name-id-table":"姓名-学号-表名","id-name":"学号-姓名","class-id-name":"班级-学号-姓名","none":"不查文件名"};
+  const chips=[["文件名",fn[r.filename]||fn["id-name-table"]],["出生年月",fmtYearMonth({y:2007,m:3},r.date)],
+    ["申请理由","≥ "+(r.minreason||0)+" 字"]];
+  if(r.idlen)chips.push(["学号",r.idlen+" 位"]);
+  if(r.college)chips.push(["学院",r.college]);
+  if(r.deadline)chips.push(["截止",r.deadline.replace("T"," ")]);
+  return chips;
+}
+function renderRuleChips(){
+  $("#ruleChips").innerHTML=(RULE_LOCKED?'<span class="chip"><b>'+esc(RULES.org||RULES.college||"专属")+'标准</b> · 已锁定</span>':'<span class="chip"><b>通用标准</b> · 学工部的专属链接能换掉它</span>')+
+    rulesSummary(RULES).map(c=>'<span class="chip">'+esc(c[0])+' <b>'+esc(c[1])+'</b></span>').join("");
+}
+
+/* ================= 档案卡 ================= */
+const PROFILE_KEYS=["name","studentId","className","college","major","phone"];
+let profile={};
+try{profile=JSON.parse(localStorage.getItem("biao-ge-zhi-jian-profile")||"{}")}catch(e){}
+function fillProfileForm(){PROFILE_KEYS.forEach(k=>{$("#p-"+k).value=profile[k]||""});
+  $("#profileState").textContent=profile.name?"已存："+profile.name:""}
+function readProfileForm(){const p={};PROFILE_KEYS.forEach(k=>{const v=$("#p-"+k).value.trim();if(v)p[k]=v});return p}
+$("#saveProfileBtn").onclick=()=>{profile=readProfileForm();
+  try{localStorage.setItem("biao-ge-zhi-jian-profile",JSON.stringify(profile));toast("档案卡存好了，只在这台设备的浏览器里")}
+  catch(e){toast("这个浏览器不让本地存储，档案卡这次会话内有效")}
+  fillProfileForm()};
+$("#clearProfileBtn").onclick=()=>{profile={};try{localStorage.removeItem("biao-ge-zhi-jian-profile")}catch(e){}fillProfileForm();toast("档案卡清掉了")};
+fillProfileForm();
+
+/* ================= 学生自查 ================= */
+let cur=null, curResult=null, fixLog=[];
+async function loadStudentDoc(buf,filename){
+  showErr($("#studentErr"),"");
+  try{
+    if(!/\.docx$/i.test(filename)) throw new Error("要 .docx 才行。老版 .doc 先在 Word 里「另存为」成 .docx，PDF 和照片没法改错格写回去。");
+    cur=await parseDocx(buf,filename);
+    if(!cur.tables.length) throw new Error("这份文档里没找到表格。这工具查的是表格类申请表，纯正文的申请书暂时帮不上忙。");
+    if(!Object.keys(cur.fields).length) throw new Error("表格是有的，但没认出姓名、学号这类常见栏目。确认一下是不是申请表，或者栏目名被改得很特别。");
+    fixLog=[]; recheckStudent();
+    $("#studentEmpty").hidden=true; $("#studentResult").hidden=false;
+    $("#studentResult").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){showErr($("#studentErr"),"没读成："+e.message)}
+}
+function recheckStudent(){curResult=checkDoc(cur,RULES,profile);renderStudent()}
+function maskValue(key,val){
+  if(!val)return val;
+  if(key==="name")return val[0]+"**";
+  if(key==="idCard")return val.slice(0,4)+"**********"+val.slice(-2);
+  if(key==="phone")return val.slice(0,3)+"****"+val.slice(-2);
+  if(key==="studentId")return val.slice(0,3)+"*****";
+  return val;
+}
+function renderStudent(){
+  const {issues,score}=curResult;
+  const must=issues.filter(i=>i.level==="must"), sug=issues.filter(i=>i.level==="suggest");
+  const fixable=issues.filter(i=>i.fixed!==null&&i.fixed!==undefined);
+  $("#scoreNum").textContent=score;
+  const arc=$("#scoreArc");
+  arc.style.stroke=score>=90?"var(--green)":score>=70?"#d99a2b":"var(--red)";
+  arc.style.strokeDashoffset=String(326.7*(1-score/100));
+  $("#scoreNum").style.color=score>=90?"var(--green)":score>=70?"var(--amber)":"var(--red)";
+  $("#resultFname").textContent=cur.filename;
+  $("#resultVerdict").textContent=
+    score===100?"格式上挑不出毛病了，可以交。下载的就是修好并改好名的版本，原来的排版没动过。":
+    must.length?"现在交上去大概率会被退回来。一共 "+issues.length+" 处问题、"+must.length+" 处必须改，"+fixable.length+" 处能一键修好并直接写回原文件。":
+    "没什么硬伤，剩下的是看着更整齐的小事，修不修随你。";
+  $("#resultCounts").innerHTML=
+    (must.length?'<span class="count red">必须改 '+must.length+'</span>':"")+
+    (sug.length?'<span class="count amber">建议改 '+sug.length+'</span>':"")+
+    (issues.length?"":'<span class="count green">全部通过</span>')+
+    '<span class="count grey">认出 '+Object.keys(cur.fields).length+' 个栏目 · '+cur.tables.length+' 张表</span>'+
+    (RULES.deadline?'<span class="count '+(new Date(RULES.deadline)<new Date()?"red":"grey")+'">截止 '+esc(RULES.deadline.replace("T"," "))+(new Date(RULES.deadline)<new Date()?" · 已过":"")+'</span>':"");
+  const fixBtn=$("#fixBtn");
+  fixBtn.disabled=!issues.length;
+  fixBtn.textContent=issues.length?("一键修复 "+fixable.length+" 项"+(issues.length>fixable.length?"（余下手填）":"")):"不用修了";
+  $("#downloadBtn").disabled=false;
+
+  // 问题清单
+  const list=$("#issueList");
+  if(!issues.length){
+    list.innerHTML='<div class="panel passed-box"><div class="big-check">✓</div><h2 style="font-size:18px">这份表格式过关</h2>'+
+      '<p class="small muted" style="margin-top:6px">文件名、民族、政治面貌、日期、学号、身份证校验码、字数、隐形内容都查过了。</p>'+
+      (fixLog.length?'<div class="fix-log"><b style="color:var(--ink)">刚才改了这些（只动了错格）：</b><ul>'+fixLog.map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul></div>":"")+"</div>";
+  }else{
+    list.innerHTML=(fixLog.length?'<div class="panel" style="padding:14px 16px"><span class="tag done">已修复 '+fixLog.length+' 项</span><div class="fix-log"><ul>'+fixLog.map(l=>"<li>"+esc(l)+"</li>").join("")+'</ul></div><p class="small muted" style="margin-top:8px">下面这些没法自动定夺，得你自己确认。</p></div>':"")+
+    issues.map((i,idx)=>{
+      const manual=i.fixed===null||i.fixed===undefined;
+      return '<article class="issue" data-idx="'+idx+'">'+
+        '<div class="issue-top"><span class="tag '+i.level+'">'+(i.level==="must"?"必须改":"建议改")+'</span><b>'+esc(i.label)+'</b>'+
+        (i.cell?'<span class="ref">'+esc(i.cell.ref)+'</span>':"")+'<span class="minus">-'+i.deduct+'</span></div>'+
+        '<p>'+esc(i.msg)+'</p>'+
+        (!manual?'<div class="diff"><span class="old">'+esc(String(i.current).slice(0,60)||"（空）")+'</span><span class="arrow">→</span><span class="new">'+esc(String(i.fixed).slice(0,60))+'</span></div>':
+          i.cell?'<div class="manual"><label>'+(i.type==="long"?"补完的正文写在这里":"你来定这一格填什么")+'</label>'+
+            (i.type==="long"?'<textarea rows="5" data-manual="'+idx+'">'+esc(i.current)+'</textarea><p class="note small muted" data-count="'+idx+'"></p>'
+                           :'<input data-manual="'+idx+'" value="'+esc(i.current==="（空）"?"":i.current)+'" placeholder="填好后点「一键修复」会一起写回去">')+'</div>':"")+
+        '</article>';
+    }).join("");
+    list.querySelectorAll(".issue").forEach(el=>el.addEventListener("click",e=>{
+      if(e.target.closest("input,textarea"))return;
+      const i=issues[+el.dataset.idx]; if(!i.cell)return;
+      const td=document.getElementById(i.cell.id);
+      if(td){td.scrollIntoView({behavior:"smooth",block:"center"});td.classList.remove("flash");void td.offsetWidth;td.classList.add("flash")}
+    }));
+    list.querySelectorAll("textarea[data-manual]").forEach(ta=>{
+      const note=list.querySelector('[data-count="'+ta.dataset.manual+'"]');
+      const upd=()=>{const n=charCount(ta.value);note.textContent="现在 "+n+" 字"+(RULES.minreason?(n>=RULES.minreason?"，够了":"，还差 "+(RULES.minreason-n)+" 字"):"")};
+      ta.addEventListener("input",upd);upd();
+    });
+  }
+  renderPaper();
+}
+function renderPaper(){
+  const masked=$("#maskToggle").checked;
+  const errByCell={};
+  curResult.issues.forEach(i=>{if(i.cell)errByCell[i.cell.id]=i.level==="must"?"err-must":(errByCell[i.cell.id]||"err-suggest")});
+  const fieldByCell={};
+  Object.values(cur.fields).forEach(f=>fieldByCell[f.cell.id]=f.key);
+  let html=cur.title?'<div class="p-title">'+esc(cur.title)+'</div>':"";
+  const sub=cur.paras.find(p=>p!==cur.title);
+  if(sub)html+='<div class="p-para">'+esc(sub)+'</div>';
+  cur.tables.forEach(rows=>{
+    html+="<table>"+rows.map(row=>"<tr>"+row.map(c=>{
+      let text=c.text;
+      if(masked&&fieldByCell[c.id])text=maskValue(fieldByCell[c.id],text);
+      const cls=[c.isLabel?"lbl":"",errByCell[c.id]||""].join(" ").trim();
+      return '<td id="'+c.id+'"'+(c.span>1?' colspan="'+c.span+'"':"")+(cls?' class="'+cls+'"':"")+">"+
+        (text?esc(text):(errByCell[c.id]?'<span class="empty-cell">空着</span>':"&nbsp;"))+"</td>";
+    }).join("")+"</tr>").join("")+"</table>";
+  });
+  $("#paperPreview").innerHTML=html;
+}
+$("#maskToggle").addEventListener("change",()=>{if(cur)renderPaper()});
+$("#fixBtn").onclick=()=>{
+  const manual={};
+  $$("#issueList [data-manual]").forEach(el=>{
+    const i=curResult.issues[+el.dataset.manual], val=el.value.trim();
+    if(val&&val!==i.current)manual[i.field+"|"+i.label]=val;
+  });
+  const log=applyFixes(cur,curResult.issues,manual);
+  if(!log.length){toast("没有能自动修的了，剩下的在卡片里填好再点一次");return}
+  fixLog=fixLog.concat(log); recheckStudent();
+  toast(curResult.score===100?"修完复查 100 分，下载就能交":"修了 "+log.length+" 项，还剩 "+curResult.issues.length+" 项要你定夺");
+};
+$("#downloadBtn").onclick=async()=>{download(await docxBlob(cur),cur.filename);toast("已下载 "+cur.filename)};
+$("#resetStudentBtn").onclick=()=>{cur=null;curResult=null;fixLog=[];
+  $("#studentResult").hidden=true;$("#studentEmpty").hidden=false;window.scrollTo({top:0,behavior:"smooth"})};
+wireDrop($("#studentDrop"),$("#docxInput"),async f=>loadStudentDoc(await f[0].arrayBuffer(),f[0].name));
+$("#pickDocxBtn").onclick=e=>{e.stopPropagation();$("#docxInput").click()};
+$("#demoBtn").onclick=async e=>{
+  e.stopPropagation();
+  if(!profile.name){profile={name:"李晓明",studentId:"23325215",className:"机电252班",college:"航空装备学院",major:"机电一体化技术",phone:"13812345678"};fillProfileForm();
+    $("#profileState").textContent="示例档案卡（没保存）"}
+  const buf=await demoStudentDocx();
+  loadStudentDoc(buf,"申请表(1).docx");
+};
+
+/* ================= 班委批审 ================= */
+let batch=null; // {docs:[{d,result}], invalid:[], filtered:[]}
+async function loadBatch(entries){ // entries: [{name, buf}]
+showErr($("#batchErr"),"");
+const docs=[],invalid=[],filtered=[];
+for(const e of entries){
+const base=e.name.split("/").pop();
+if(base.startsWith("~$")||e.name.includes("__MACOSX")){filtered.push(base+"（Word 临时锁文件）");continue}
+if(!/\.docx$/i.test(base)){filtered.push(base+"（不是.docx）");continue}
+try{
+const d=await parseDocx(e.buf,base);
+if(!d.tables.length||!Object.keys(d.fields).length){invalid.push({name:base,why:"里面没有能认出来的申请表栏目"});continue}
+docs.push({d,result:checkDoc(d,RULES,null)});
+}catch(err){invalid.push({name:base,why:err.message})}
+}
+if(!docs.length){showErr($("#batchErr"),"一份能批的表都没找到。确认 ZIP 里是真的.docx 申请表，不是照片或 PDF。");return}
+batch={docs,invalid,filtered};
+renderBatch();
+$("#batchResult").hidden=false;
+$("#batchResult").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function personOf(x){const f=x.d.fields;
+return {name:f.name?squash(f.name.value):"（没填姓名）",id:f.studentId?squash(f.studentId.value):"",
+className:f.className?f.className.value:"",college:f.college?f.college.value:""}}
+function parseRoster(){
+return $("#rosterText").value.split(/\n/).map(s=>s.trim()).filter(Boolean).map(line=>{
+const id=(line.match(/\d{4,}/)||[])[0]||"";
+const name=line.replace(/\d{4,}/,"").replace(/[\s,，、\t-]/g,"");
+return {id,name,raw:line};
+});
+}
+function bigrams(s){s=squash(s);const set=new Set();for(let i=0;i<s.length-1;i++)set.add(s.slice(i,i+2));return set}
+function similarity(a,b){
+const A=bigrams(a),B=bigrams(b); if(A.size<20||B.size<20)return 0;
+let inter=0;A.forEach(x=>{if(B.has(x))inter++});
+return inter/Math.min(A.size,B.size);
+}
+function batchAnalysis(){
+const docs=batch.docs, roster=parseRoster();
+const byKey={};
+docs.forEach(x=>{const p=personOf(x);const k=p.id||p.name;(byKey[k]=byKey[k]||[]).push(x)});
+const dupes=Object.values(byKey).filter(g=>g.length>1);
+const submittedIds=new Set(docs.map(x=>personOf(x).id).filter(Boolean));
+const submittedNames=new Set(docs.map(x=>personOf(x).name));
+const missing=roster.filter(r=>!(r.id&&submittedIds.has(r.id))&&!(r.name&&submittedNames.has(r.name)));
+const extra=roster.length?docs.filter(x=>{const p=personOf(x);
+return!roster.some(r=>(r.id&&r.id===p.id)||(r.name&&r.name===p.name))}):[];
+const similar=[];
+for(let i=0;i<docs.length;i++)for(let j=i+1;j<docs.length;j++){
+const a=docs[i].d.fields.reason,b=docs[j].d.fields.reason;
+if(!a||!b)continue;
+if(personOf(docs[i]).id&&personOf(docs[i]).id===personOf(docs[j]).id)continue; // 同一个人交两遍不算雷同
+const s=similarity(a.value,b.value);
+if(s>=0.55)similar.push({a:docs[i],b:docs[j],s});
+}
+const outliers=[];
+for(const key of ["college","className"]){
+const counts={};
+docs.forEach(x=>{const v=personOf(x)[key];if(v)counts[v]=(counts[v]||0)+1});
+const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+if(entries.length>1&&entries[0][1]>=2){
+const main=entries[0][0];
+const odd=docs.filter(x=>personOf(x)[key]&&personOf(x)[key]!==main);
+if(odd.length)outliers.push({key,label:key==="college"?"学院":"班级",main,odd});
+}
+}
+return {roster,dupes,missing,extra,similar,outliers};
+}
+function renderBatch(){
+const a=batchAnalysis(), docs=[...batch.docs].sort((x,y)=>x.result.score-y.result.score);
+const avg=Math.round(docs.reduce((s,x)=>s+x.result.score,0)/docs.length);
+const clean=docs.filter(x=>!x.result.issues.some(i=>i.level==="must")).length;
+$("#batchStats").innerHTML=
+'<div class="stat blue"><b>'+docs.length+'</b><span>份表已批完</span></div>'+
+'<div class="stat"><b>'+avg+'</b><span>平均格式分</span></div>'+
+'<div class="stat green"><b>'+clean+'</b><span>份没有必须改的问题</span></div>'+
+'<div class="stat red"><b>'+(a.roster.length?a.missing.length:"–")+'</b><span>'+(a.roster.length?"人还没交":"没给花名册，缺交核不了")+'</span></div>';
+const tb=$("#batchTable tbody");
+tb.innerHTML=docs.map((x,i)=>{
+const p=personOf(x),must=x.result.issues.filter(q=>q.level==="must").length,
+sug=x.result.issues.length-must, s=x.result.score;
+return '<tr class="rowbtn" data-i="'+i+'"><td><b>'+esc(p.name)+'</b><br><span class="mono muted">'+esc(p.id||"无学号")+'</span></td>'+
+'<td><span class="score-pill '+(s>=90?"good":s>=70?"mid":"bad")+'">'+s+'</span></td>'+
+'<td class="small muted" style="word-break:break-all">'+esc(x.d.filename)+'</td>'+
+'<td>'+(must?'<b style="color:var(--red)">'+must+'</b>':"0")+'</td><td>'+sug+'</td></tr>'+
+'<tr class="detail-row" hidden><td colspan="5">'+(x.result.issues.length?
+"<ul>"+x.result.issues.map(q=>"<li><b>"+esc(q.label)+"</b>（"+(q.level==="must"?"必须改":"建议改")+"）"+esc(q.msg)+
+(q.fixed?' <span class="mono">「'+esc(String(q.current).slice(0,26))+"」→「"+esc(String(q.fixed).slice(0,26))+"」</span>":"")+"</li>").join("")+"</ul>"
+:"格式全过，不用找他。")+"</td></tr>";
+}).join("");
+tb.querySelectorAll("tr.rowbtn").forEach(tr=>tr.onclick=()=>{const n=tr.nextElementSibling;n.hidden=!n.hidden});
+
+const ins=[];
+if(a.roster.length)ins.push(a.missing.length?
+{c:"red",t:"还没交（"+a.missing.length+" 人）",p:"花名册里有、压缩包里没有的。",tags:a.missing.map(r=>({t:(r.name||r.id)+(r.id&&r.name?" "+r.id:""),red:true}))}:
+{c:"green",t:"花名册上的人都交了",p:"一份不缺。"});
+else ins.push({c:"blue",t:"缺交还没核",p:"把花名册粘到上面的框里，就能看出谁没交、谁不在册子上。"});
+a.dupes.forEach(g=>ins.push({c:"amber",t:"交了 "+g.length+" 遍："+personOf(g[0]).name,
+p:"学号一样，文件是 "+g.map(x=>x.d.filename).join("、")+"。留分数高的那份（"+Math.max(...g.map(x=>x.result.score))+" 分），其余删掉，免得学工部那边两份打架。"}));
+a.similar.forEach(s=>ins.push({c:"red",t:"申请理由雷同 "+Math.round(s.s*100)+"%："+personOf(s.a).name+" × "+personOf(s.b).name,
+p:"两段正文的用词重合到这个程度，基本是同一份模板没改。先私下找两个人确认，别直接发班群。"}));
+a.outliers.forEach(o=>ins.push({c:"amber",t:o.label+"写法不一致",
+p:"大多数人写「"+o.main+"」，这几份不一样：",tags:o.odd.map(x=>({t:personOf(x).name+" · "+personOf(x)[o.key]}))}));
+if(a.extra.length)ins.push({c:"amber",t:"花名册上没有的人",p:"可能是别班的表混进来了，或者花名册漏了人。",
+tags:a.extra.map(x=>({t:personOf(x).name+" "+personOf(x).id}))});
+batch.invalid.forEach(x=>ins.push({c:"red",t:"打不开："+x.name,p:x.why+"。让本人重新导一份真的.docx。"}));
+if(batch.filtered.length)ins.push({c:"blue",t:"已过滤 "+batch.filtered.length+" 个文件",p:batch.filtered.join("、")});
+if(!ins.some(i=>i.c==="red"||i.c==="amber"))ins.push({c:"green",t:"横向看没什么异常",p:"没人重交、正文不雷同、学院班级写法一致。"});
+$("#batchInsights").innerHTML=ins.map(i=>'<div class="insight"><span class="dot '+i.c+'"></span><div><b>'+esc(i.t)+'</b><p>'+esc(i.p)+'</p>'+
+(i.tags?'<div class="name-tags">'+i.tags.map(t=>'<span'+(t.red?' class="red"':"")+">"+esc(t.t)+"</span>").join("")+"</div>":"")+"</div></div>").join("");
+
+// 催改清单
+const lines=["[表格催改清单] "+(RULES.table||docs[0].d.title||"申请表")+(RULES.deadline?" · 截止 "+RULES.deadline.replace("T"," "):""),"已批 "+docs.length+" 份，平均 "+avg+" 分。下面点到名的同学改完重新交，没点到的不用管。",""];
+if(a.missing.length)lines.push("还没交："+a.missing.map(r=>r.name||r.id).join("、"),"");
+docs.filter(x=>x.result.issues.length).forEach(x=>{
+const p=personOf(x);
+lines.push("· "+p.name+"（"+x.result.score+" 分）："+x.result.issues.map(q=>q.label+(q.level==="must"?"":"（建议）")).join("、"));
+});
+if(a.dupes.length)lines.push("", "交了两遍的："+a.dupes.map(g=>personOf(g[0]).name).join("、")+"，我留新的一份，有问题私聊我。");
+lines.push("","自己先查一遍再交，能少跑一趟。");
+$("#chaseText").value=lines.join("\n");
+}
+$("#recheckRosterBtn").onclick=()=>{if(batch){renderBatch();toast("按花名册重新核过了")}else toast("先把全班的 ZIP 拖进来")};
+$("#copyChaseBtn").onclick=()=>copyText($("#chaseText").value,"催改清单复制好了，去班群粘贴吧");
+$("#batchFixBtn").onclick=async()=>{
+if(!batch)return;
+const files=new Map(), used=new Set(); let fixedCount=0;
+for(const x of batch.docs){
+const log=applyFixes(x.d,x.result.issues,null); fixedCount+=log.length;
+x.result=checkDoc(x.d,RULES,null);
+let name=x.d.filename, n=2;
+while(used.has(name)){name=x.d.filename.replace(/\.docx$/i,"")+"("+n+").docx";n++}
+used.add(name);
+files.set(name,new Uint8Array(await (await docxBlob(x.d)).arrayBuffer()));
+}
+download(await writeZip(files),(RULES.table||batch.docs[0].d.title||"申请表")+"-已修复.zip");
+renderBatch();
+toast("批量修了 "+fixedCount+" 处，ZIP 已下载；剩下的都在催改清单里");
+};
+$("#csvBtn").onclick=()=>{
+if(!batch)return;
+const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+const rows=[["学号","姓名","班级","学院","身份证号","手机号","格式分","必须改","建议改","问题摘要","文件名"]];
+batch.docs.forEach(x=>{
+const f=x.d.fields,p=personOf(x);
+rows.push([p.id,p.name,p.className,p.college,
+f.idCard?'="'+squash(f.idCard.value)+'"':"", // 文本保护：Excel 不会把 18 位变成科学计数法
+f.phone?squash(f.phone.value).replace(/[-—]/g,""):"",
+x.result.score,x.result.issues.filter(i=>i.level==="must").length,
+x.result.issues.filter(i=>i.level==="suggest").length,
+x.result.issues.map(i=>i.label).join("、"),x.d.filename]);
+});
+const csv="﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n");
+download(new Blob([csv],{type:"text/csv;charset=utf-8"}),"表格质检汇总.csv");
+toast("CSV 已导出，身份证号做了文本保护");
+};
+wireDrop($("#batchDrop"),$("#zipInput"),async files=>{
+const entries=[];
+for(const f of files){
+if(/\.zip$/i.test(f.name)){
+try{const m=await readZip(await f.arrayBuffer());
+for(const [name,data] of m)entries.push({name,buf:data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)});
+}catch(e){showErr($("#batchErr"),f.name+" 没解开："+e.message)}
+}else entries.push({name:f.name,buf:await f.arrayBuffer()});
+}
+if(entries.length)loadBatch(entries);
+});
+$("#pickZipBtn").onclick=e=>{e.stopPropagation();$("#zipInput").click()};
+$("#demoBatchBtn").onclick=async e=>{
+e.stopPropagation();
+const demo=await demoBatchFiles();
+$("#rosterText").value=demo.roster;
+const m=await readZip(demo.zip);
+loadBatch([...m].map(([name,data])=>({name,buf:data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)})));
+};
+
+/* ================= 学工部：规则链接 ================= */
+function readRuleForm(){
+  return {org:$("#r-org").value.trim(),table:$("#r-table").value.trim(),college:$("#r-college").value.trim(),
+    filename:$("#r-filename").value,date:$("#r-date").value,
+    idlen:+$("#r-idlen").value||0,minreason:+$("#r-minreason").value||0,deadline:$("#r-deadline").value,
+    politics:$("#r-politics").checked,hidden:$("#r-hidden").checked};
+}
+function fillRuleForm(r){
+  $("#r-org").value=r.org||"";$("#r-table").value=r.table||"";$("#r-college").value=r.college||"";
+  $("#r-filename").value=r.filename||"id-name-table";$("#r-date").value=r.date||"Y年M月";
+  $("#r-idlen").value=r.idlen||"";$("#r-minreason").value=r.minreason??100;$("#r-deadline").value=r.deadline||"";
+  $("#r-politics").checked=r.politics!==false;$("#r-hidden").checked=r.hidden!==false;
+}
+function encodeRule(r){ // 短键名，让二维码别太密
+  const o={};const map={org:"o",table:"t",college:"c",filename:"f",date:"d",idlen:"i",minreason:"m",deadline:"e",politics:"p",hidden:"h"};
+  for(const [k,s] of Object.entries(map)){const v=r[k];
+    if(v===""||v===0||v===undefined)continue;
+    if((k==="politics"||k==="hidden")&&v===true)continue;
+    o[s]=v===false?0:v}
+  const bytes=new TextEncoder().encode(JSON.stringify(o));
+  let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeRule(s){
+  s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+  const bin=atob(s), bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  const o=JSON.parse(new TextDecoder().decode(bytes));
+  const r={...DEFAULT_RULES};
+  const map={o:"org",t:"table",c:"college",f:"filename",d:"date",i:"idlen",m:"minreason",e:"deadline",p:"politics",h:"hidden"};
+  for(const [s2,k] of Object.entries(map))if(o[s2]!==undefined)r[k]=(k==="politics"||k==="hidden")?!!o[s2]:o[s2];
+  return r;
+}
+let lastRuleFragment="";
+$("#genLinkBtn").onclick=()=>{
+  const r=readRuleForm();
+  lastRuleFragment="#rule="+encodeRule(r);
+  const base=$("#r-base").value.trim().replace(/#.*$/,"");
+  const link=base?base+lastRuleFragment:lastRuleFragment;
+  $("#ruleLink").value=link; $("#linkBox").hidden=false;
+  $("#qrHint").textContent=base?"二维码里就是上面这条链接，贴到通知里或班群公告里，学生扫开直接进自查。"
+    :"还没填页面地址，所以二维码里只有 #rule=… 这一段，扫开去不了任何地方。把页面发布后的地址填到上面，重新生成一次。";
+  try{new QRious({element:$("#qrCanvas"),value:link,size:352,level:"M",padding:10,foreground:"#16212e",background:"#ffffff"})}
+  catch(e){toast("规则太长，二维码塞不下了——链接本身能用")}
+  $("#linkBox").scrollIntoView({behavior:"smooth",block:"nearest"});
+  toast("专属链接生成好了，规则就在链接里");
+};
+$("#copyLinkBtn").onclick=()=>copyText($("#ruleLink").value,"专属链接复制好了");
+$("#downloadQrBtn").onclick=()=>{$("#qrCanvas").toBlob(b=>download(b,"表格质检-专属二维码.png"))};
+$("#previewRuleBtn").onclick=()=>{
+  if(!lastRuleFragment)return;
+  history.replaceState(null,"",lastRuleFragment);
+  applyRuleFromHash();
+  $('.tabs button[data-view="student"]').click();
+  toast("现在就是学生点开链接看到的样子");
+};
+function applyRuleFromHash(){
+  const m=location.hash.match(/#rule=([A-Za-z0-9_-]+)/);
+  if(!m){RULES={...DEFAULT_RULES};RULE_LOCKED=false}
+  else{
+    try{RULES=decodeRule(m[1]);RULE_LOCKED=true}
+    catch(e){RULES={...DEFAULT_RULES};RULE_LOCKED=false;toast("链接里的规则没读出来，先按通用标准来")}
+  }
+  const banner=$("#ruleBanner");
+  banner.classList.toggle("on",RULE_LOCKED);
+  if(RULE_LOCKED){
+    $("#ruleBannerTitle").textContent="已应用「"+(RULES.org||RULES.college||RULES.table||"专属")+"」专属标准";
+    $("#ruleBannerDesc").textContent=(RULES.table?RULES.table+" · ":"")+
+      rulesSummary(RULES).map(c=>c[0]+" "+c[1]).join(" · ")+"。按这套查，改完再交就不会因为格式被退。";
+    fillRuleForm(RULES);
+  }
+  $("#ruleForm").disabled=RULE_LOCKED;
+  $("#adminLockHint").textContent=RULE_LOCKED?"专属链接带进来的，已锁定":"";
+  renderRuleChips();
+  if(cur)recheckStudent();
+  if(batch){batch.docs.forEach(x=>x.result=checkDoc(x.d,RULES,null));renderBatch()}
+}
+$("#clearRuleBtn").onclick=()=>{history.replaceState(null,"",location.pathname+location.search);applyRuleFromHash();toast("回到通用标准了")};
+
+/* ================= 通知 OCR / 文字提规则 ================= */
+let tesseractLoading=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(!tesseractLoading)tesseractLoading=new Promise((res,rej)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload=res;s.onerror=()=>rej(new Error("识别引擎没下载下来（网络问题）。通知文字可以直接粘贴到下面的框里，提取照样能用。"));
+    document.head.appendChild(s);
+  });
+  return tesseractLoading;
+}
+async function runOcr(file){
+  const status=$("#ocrStatus"),bar=$("#ocrProgress"),fill=bar.querySelector("i");
+  const img=$("#ocrImg"); img.src=URL.createObjectURL(file); img.style.display="block";
+  bar.style.display="block"; fill.style.width="4%";
+  status.textContent="正在准备本地识别引擎（第一次要下载中文模型，图片本身不上传）…";
+  try{
+    await loadTesseract();
+    const {data}=await Tesseract.recognize(file,"chi_sim+eng",{logger:m=>{
+      if(m.status==="recognizing text"){fill.style.width=Math.round(20+m.progress*80)+"%";status.textContent="本机识别中 "+Math.round(m.progress*100)+"%…"}
+      else if(m.status)status.textContent="准备中："+m.status+"…";
+    }});
+    const text=(data.text||"").replace(/[ \t]+/g," ").trim();
+    $("#ocrText").value=text;
+    fill.style.width="100%";
+    status.textContent=text?"识别完了。错字在所难免，对一遍关键的数字和日期，再点「从文字里提取规则」。":"这张图里没认出字，换一张清晰点的，或者把通知文字粘贴下来。";
+    if(text)extractRules(text);
+  }catch(e){status.textContent=e.message;bar.style.display="none"}
+}
+wireDrop($("#ocrDrop"),$("#ocrInput"),f=>runOcr(f[0]));
+$("#ocrDrop").addEventListener("click",()=>$("#ocrInput").click());
+
+function extractRules(text){
+  const t=normDigits(text), found=[];
+  const say=(label,value)=>found.push({label,value});
+  // 表格名
+  let m=t.match(/《([^》]{4,30}(?:表|申请表|登记表|汇总表))》/)||t.match(/([一-龥]{2,14}(?:申请表|登记表|审批表|汇总表|推荐表))/);
+  if(m){$("#r-table").value=m[1].trim();say("表格名称",m[1].trim())}
+  // 字数
+  m=t.match(/(?:不少于|不低于|至少|最少)\s*(\d{2,4})\s*字/)||t.match(/(\d{2,4})\s*字(?:以上|左右)/);
+  if(m){$("#r-minreason").value=m[1];say("申请理由字数","至少 "+m[1]+" 字")}
+  // 学号位数
+  m=t.match(/学号[^\d]{0,6}(\d{1,2})\s*位/)||t.match(/(\d{1,2})\s*位学号/);
+  if(m){$("#r-idlen").value=m[1];say("学号位数",m[1]+" 位")}
+  // 文件命名
+  let fnLine=(t.split(/\n/).find(l=>/文件名|命名|重命名/.test(l))||t);
+  const kw=fnLine.search(/文件名|命名|重命名/);
+  if(kw>=0)fnLine=fnLine.slice(kw).split("。")[0];
+  if(/学号/.test(fnLine)&&/姓名/.test(fnLine)){
+    const order=["班级","学号","姓名","表名"].filter(k=>fnLine.includes(k))
+      .sort((a,b)=>fnLine.indexOf(a)-fnLine.indexOf(b));
+    let val="id-name-table";
+    if(order[0]==="班级")val="class-id-name";
+    else if(order.indexOf("姓名")<order.indexOf("学号"))val="name-id-table";
+    else if(!/表名|申请表|表[》\s，,。]/.test(fnLine.replace(/文件名|命名/g,"")))val="id-name";
+    $("#r-filename").value=val;
+    say("文件命名",$("#r-filename").selectedOptions[0].textContent);
+  }
+  // 日期格式
+  if(/YYYY年MM月|年\s*[×xX*]{0,2}\s*月|如\s*20\d{2}年\d{1,2}月|出生年月[^。]{0,20}年/.test(t)&&/年.{0,3}月/.test(t)){
+    if(/20\d{2}\.\d{2}(?!\d)/.test(t)&&!/年\d{1,2}月/.test(t)){$("#r-date").value="Y.M";say("出生年月格式","2026.03")}
+    else if(/出生年月|日期格式|YYYY/.test(t)){$("#r-date").value="Y年M月";say("出生年月格式","YYYY年MM月")}
+  }
+  // 截止时间
+  m=t.match(/(?:截止|于|在|请于|务必于)?\s*(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(?:(\d{1,2})\s*[:：点]\s*(\d{1,2})?)?[^。]{0,8}?(?:前|截止)/)
+    ||t.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(?:(\d{1,2})\s*[:：点]\s*(\d{1,2})?)?[^。]{0,8}?(?:前|截止)/);
+  if(m){
+    let y,mo,d,h,mi;
+    if(m[1]&&m[1].length===4){[y,mo,d,h,mi]=[m[1],m[2],m[3],m[4],m[5]]}
+    else{const now=new Date();y=now.getFullYear();[mo,d,h,mi]=[m[1],m[2],m[3],m[4]];
+      if(new Date(y,mo-1,d)<new Date(now.getFullYear(),now.getMonth(),now.getDate()-60))y++}
+    const val=y+"-"+pad(mo)+"-"+pad(d)+"T"+pad(h||17)+":"+pad(mi||0);
+    $("#r-deadline").value=val; say("截止时间",val.replace("T"," "));
+  }
+  // 学院
+  m=t.match(/([一-龥]{2,10}学院)(?:学工|学生工作|团总支|各班级|：|:|通知)?/);
+  if(m&&!/^(各|本|我|全|该)/.test(m[1])){$("#r-college").value=m[1];
+    if(!$("#r-org").value)$("#r-org").value=m[1]+(/学工/.test(t)?"学工办":"");
+    say("学院",m[1])}
+  if(/政治面貌[^。]{0,16}全称/.test(t)){$("#r-politics").checked=true;say("政治面貌","必须写法定全称")}
+  if(/批注|修订/.test(t)){$("#r-hidden").checked=true;say("隐形内容","通知提到了批注/修订，已打开检查")}
+
+  $("#detectedList").innerHTML=found.length?
+    found.map(f=>"<li><span><b>"+esc(f.label)+"</b>　"+esc(f.value)+"</span></li>").join("")+
+    '<li style="color:var(--ink3)">都填进左边的表了，对一遍再生成链接。</li>'
+    :'<li style="color:var(--amber)">没挑出明确的规则。通知可能只说了「按要求填写」——那就手动在左边定，定好发链接，比通知本身管用。</li>';
+  return found;
+}
+$("#extractBtn").onclick=()=>{
+  const t=$("#ocrText").value.trim();
+  if(!t){toast("先上传通知截图，或者把通知文字粘贴进来");return}
+  const f=extractRules(t);
+  toast(f.length?"提取到 "+f.length+" 条规则，已填进左边的表":"没挑出明确规则，看看下面的说明");
+};
+$("#sampleNoticeBtn").onclick=()=>{
+  $("#ocrText").value="关于开展2026—2027学年国家奖学金评审工作的通知\n航空装备学院各班级：\n请各班于2026年12月25日17:00前收齐《国家奖学金申请表》，电子版以班级为单位打包报送学工办。文件命名统一为：学号-姓名-国家奖学金申请表，学号为8位。出生年月按YYYY年MM月填写，政治面貌须写法定全称，民族填写全称。申请理由不少于300字，不得抄袭模板。提交前请删除批注并接受全部修订，格式不符合要求的将退回重填。\n航空装备学院学工办";
+  extractRules($("#ocrText").value);
+  toast("示例通知填好了，规则也提取完了");
+};
+
+applyRuleFromHash();
+window.addEventListener("hashchange",applyRuleFromHash);
+</script>
+</body>
+</html>
