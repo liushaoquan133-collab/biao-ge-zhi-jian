@@ -1601,8 +1601,11 @@
     .about-grid>*:first-child{grid-column:1 / span 15}
     .about-grid>*:last-child{grid-column:16 / span 9}
     .project{align-items:stretch}
-    .project .p-text{grid-column:1 / span 11;align-self:center;min-width:0}
-    .project .p-demo{grid-column:12 / span 13;display:flex;min-width:0}
+    /* grid-row 必须写死第 1 行：flip 项目 DOM 里文字在前、演示在后，
+       只给列号时自动排版的游标越过文字后不会回头，演示卡会被
+       排到第二行，左边留一大片空白（02 打印、04 质检就是这么坏的） */
+    .project .p-text{grid-column:1 / span 11;grid-row:1;align-self:center;min-width:0}
+    .project .p-demo{grid-column:12 / span 13;grid-row:1;display:flex;min-width:0}
     .project.flip .p-demo{grid-column:1 / span 13;order:initial}
     .project.flip .p-text{grid-column:14 / span 11;order:initial}
     .project .demo{flex:1;height:100%}
@@ -1611,8 +1614,10 @@
     .fun-grid{align-items:stretch}
     .fun-grid>*:first-child{grid-column:1 / span 13}
     .fun-grid>*:last-child{grid-column:14 / span 11}
-    .project-site>*:first-child{grid-column:1 / span 15}
-    .project-site>*:last-child{grid-column:16 / span 9}
+    /* 不能用 :first-child 落栏：倾斜脚本会往卡里插一层 .aq-sheen
+       当第一个子元素，ps-text 就丢了栏位被挤成一条竖排窄柱 */
+    .project-site .ps-text{grid-column:1 / span 15;grid-row:1;min-width:0}
+    .project-site .ps-ver{grid-column:16 / span 9;grid-row:1;min-width:0}
     .music-main>*:first-child{grid-column:1 / span 12}
     .music-main>*:last-child{grid-column:13 / span 12}
     .dp-grid{align-items:stretch}
@@ -1652,8 +1657,8 @@
     .dp-head{padding:var(--sp-5) var(--sp-6) var(--sp-4)}
     .dp-cell{padding:var(--sp-5)}
     .project{padding:var(--sp-8) 0;align-items:stretch}
-    .project .p-text{grid-column:1 / span 11;align-self:center;min-width:0;order:initial}
-    .project .p-demo{grid-column:12 / span 13;display:flex;min-width:0;order:initial}
+    .project .p-text{grid-column:1 / span 11;grid-row:1;align-self:center;min-width:0;order:initial}
+    .project .p-demo{grid-column:12 / span 13;grid-row:1;display:flex;min-width:0;order:initial}
     .project.flip .p-demo{grid-column:1 / span 13}
     .project.flip .p-text{grid-column:14 / span 11}
     .project .demo{flex:1;height:100%;padding:var(--sp-5)}
@@ -1662,8 +1667,8 @@
     .kanban{gap:var(--sp-2)}
     .kcol{padding:var(--sp-3) var(--sp-2);min-height:264px}
     .order{padding:var(--sp-3)}
-    .project-site>*:first-child{grid-column:1 / span 14}
-    .project-site>*:last-child{grid-column:15 / span 10}
+    .project-site .ps-text{grid-column:1 / span 14;grid-row:1;min-width:0}
+    .project-site .ps-ver{grid-column:15 / span 10;grid-row:1;min-width:0}
     .ps-text{padding:var(--sp-6)}
     .ps-ver{border-left:1px solid var(--aq-line);border-top:none;min-height:200px;padding:var(--sp-6)}
     .exp-grid>*:first-child{grid-column:1 / span 13}
@@ -1727,6 +1732,85 @@
     .cta{padding:var(--sp-11) 0 var(--sp-10)}
     .cta .row{margin-top:var(--sp-6);gap:var(--sp-3)}
     footer{padding:var(--sp-6) 0 calc(var(--sp-7) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+
+  /* ============ 溢出修复（2026-12-23）============
+     上一版设计规范层排在所有手机样式之后，无条件规则把好几张卡
+     的手机内边距盖成了桌面值（「此刻」卡、数据面板、音乐卡、
+     v0.2 卡在手机上左右各多吃 12–28px），768–1024 平板档又把
+     原本单栏的区块强制双栏，演示卡（派单看板三列、音乐双栏）
+     被挤到内部溢出。这一层把手机/窄平板的排版拿回来，并给全站
+     加防溢出兜底；桌面 >1024 的栅格和间距一律不动。 */
+
+  /* 兜底：任何元素都不许把页面撑出横向滚动 */
+  html,body{overflow-x:clip}
+  img,svg,canvas,video{max-width:100%}
+  .hero-grid>*,.about-grid>*,.project>*,.exp-grid>*,.fun-grid>*,
+  .music-main>*,.dp-grid>*,.kanban>*,.pb-main>*,.project-site>*{min-width:0}
+  .now-row p,.fact p,.role p,.mate p{flex:1 1 auto;min-width:0}
+  .term-line,.patrol-log,.music-meta,.dp-caption,.p-repo{overflow-wrap:anywhere}
+  .sec-head,.mr-top,.dp-big{flex-wrap:wrap}
+  .nav a.link,.nav .gh{min-width:0}
+  .hero-line .rot{white-space:normal}
+
+  /* 平板窄档 768–900px：双栏太挤，回到单栏（首屏保留双栏，
+     它的两列在这个宽度还放得下）；901–1024 演示卡多分两栏 */
+  @media (min-width:768px) and (max-width:900px){
+    .about-grid,.project,.exp-grid,.fun-grid,.project-site,.music-main{
+      grid-template-columns:minmax(0,1fr);row-gap:var(--sp-7);
+    }
+    .about-grid>*,.exp-grid>*,.fun-grid>*,.project-site>*,.music-main>*,
+    .project .p-text,.project .p-demo,
+    .project.flip .p-text,.project.flip .p-demo{grid-column:1 / -1;grid-row:auto}
+    .project .p-text{order:1}
+    .project .p-demo{order:2;display:block}
+    .project .demo{height:auto}
+    .ps-ver{border-left:none;border-top:1px solid var(--aq-line);min-height:180px}
+    .music-viz{min-height:300px}
+  }
+  @media (min-width:901px) and (max-width:1024px){
+    .project .p-text{grid-column:1 / span 10}
+    .project .p-demo{grid-column:11 / span 14}
+    .project.flip .p-demo{grid-column:1 / span 14}
+    .project.flip .p-text{grid-column:15 / span 10}
+  }
+
+  /* 621–767px：卡片内边距按窄屏走，导航收一档 */
+  @media (min-width:621px) and (max-width:767px){
+    .nav a.link{padding:var(--sp-2) 10px}
+    .nav .gh{padding:10px var(--sp-4)}
+    .now-card,.edu-card{padding:var(--sp-5)}
+    .dp-head{padding:var(--sp-5) var(--sp-5) var(--sp-4)}
+    .dp-cell{padding:var(--sp-5)}
+    .music-main{gap:var(--sp-6);padding:var(--sp-5) 0}
+    .music-text{padding:var(--sp-5)}
+    .ps-text{padding:var(--sp-6)}
+    .fun-card{padding:var(--sp-6)}
+  }
+
+  /* 手机 ≤620px：把被设计层盖掉的手机内边距逐条拿回来 */
+  @media (max-width:620px){
+    .now-card{padding:var(--sp-5) 20px var(--sp-2)}
+    .now-row{padding:14px 0;gap:12px}
+    .edu-card{padding:var(--sp-5) 20px}
+    .edu-stats{gap:var(--sp-4)}
+    .skill-row{padding:var(--sp-4) 0;gap:12px}
+    .fact,.role,.mate{padding:var(--sp-4) 2px;gap:12px}
+    .award{padding:20px 2px;gap:var(--sp-2)}
+    .chip{padding:var(--sp-2) 12px}
+    .ps-text{padding:28px 20px}
+    .dp-head{padding:var(--sp-5) 20px 20px}
+    .dp-cell{padding:var(--sp-5) 18px}
+    .music-main{gap:var(--sp-5);padding:var(--sp-5) 0}
+    .music-text{padding:var(--sp-5) 20px}
+    .player-bar{padding:var(--sp-4) var(--sp-4) 14px}
+    .pb-track{gap:12px}
+    .range-bar{gap:12px}
+    .demo-head{gap:var(--sp-2)}
+    .hero-cta{flex-wrap:wrap}
+    .hero-cta .btn{flex:1 1 auto}
+    .status-pill{flex-wrap:wrap}
+    .dp-big em{margin-left:0}
   }
 </style>
 </head>
